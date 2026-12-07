@@ -1,0 +1,88 @@
+name: devopsai
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: devopsai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: devopsai
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "devopsai", "-d", "devopsai"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-bookworm
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  dashboard:
+    profiles: [app]
+    build:
+      dockerfile: infrastructure/docker/node.Dockerfile
+      target: dashboard
+    ports: ["127.0.0.1:3000:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => {if (!r.ok) process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    profiles: [app]
+    build:
+      dockerfile: infrastructure/docker/node.Dockerfile
+      target: services
+    init: true
+    command: ["node", "apps/api/src/server.ts"]
+    environment:
+      API_HOST: 0.0.0.0
+    ports: ["127.0.0.1:4000:4000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => {if (!r.ok) process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    profiles: [app]
+    build:
+      dockerfile: infrastructure/docker/node.Dockerfile
+      target: services
+    init: true
+    command: ["node", "apps/worker/src/index.ts"]
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4001/health').then(r => {if (!r.ok) process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  ai-engine:
+    profiles: [app]
+    build:
+      dockerfile: infrastructure/docker/ai.Dockerfile
+    environment:
+      AI_HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres-data:
+  redis-data:
