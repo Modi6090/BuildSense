@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "generate": "prisma generate",
-    "validate": "prisma validate"
+    "validate": "prisma validate",
+    "push:local": "node --env-file-if-exists=.env ./push-local.mjs"
   },
   "dependencies": {
     "@prisma/client": "6.19.0"

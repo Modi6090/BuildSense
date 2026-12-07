@@ -15,26 +15,29 @@ Open the dashboard at http://127.0.0.1:3000. The FastAPI service and worker expo
 
 ## Develop on the host
 
-Requires Node.js 24 and Python 3.12. The Compose override publishes the PostgreSQL and Redis ports to loopback.
+Requires Node.js 24, pnpm 10, and Python 3.12. With Corepack installed, run `corepack enable` to use the pnpm version pinned in `package.json`. The Compose override publishes the PostgreSQL and Redis ports to loopback.
+
+If either file is missing, copy `.env.example` to `.env` and `packages/database/.env.example` to `packages/database/.env`. In the package file, replace the placeholder with the URL-encoded value of `POSTGRES_PASSWORD` from the root file. Encode the password alone, for example `@` becomes `%40` and `%` becomes `%25`. Prisma loads the package file automatically. An exported `DATABASE_URL` takes precedence.
 
 ```sh
 docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml up --wait postgres redis
-npm install
-export DATABASE_URL=postgresql://devopsai:devopsai-local@127.0.0.1:5432/devopsai
-npm run db:validate
-npm run db:generate
-npm exec -w @devopsai/database -- prisma migrate deploy
-npm run typecheck
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm run db:validate
+pnpm run db:generate
+pnpm --filter @devopsai/database exec prisma migrate deploy
+pnpm run typecheck
+pnpm test
+pnpm run build
 ```
 
-Use the PostgreSQL password from your local environment file in `DATABASE_URL` and URL-encode it if needed. Run these commands in separate terminals:
+For a disposable local database, `pnpm db:push` can sync the schema without recording a migration. Use the migration command above for the normal workflow. See [database configuration](docs/DATABASE.md) for the Compose-network URL.
+
+Run these commands in separate terminals:
 
 ```sh
-npm run dev -w @devopsai/dashboard -- --hostname 127.0.0.1
-npm run start -w @devopsai/api
-REDIS_URL=redis://127.0.0.1:6379 npm run start -w @devopsai/worker
+pnpm --filter @devopsai/dashboard run dev --hostname 127.0.0.1
+pnpm --filter @devopsai/api run start
+REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @devopsai/worker run start
 ```
 
 From `apps/ai-engine`:

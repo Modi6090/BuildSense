@@ -1,21 +1,17 @@
 {
   "name": "devopsai",
   "private": true,
-  "workspaces": [
-    "apps/dashboard",
-    "apps/api",
-    "apps/worker",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=24 <25"
   },
   "scripts": {
-    "test": "npm run test --workspaces --if-present",
-    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w @devopsai/dashboard",
-    "build": "npm run build -w @devopsai/dashboard",
-    "db:generate": "npm run generate -w @devopsai/database",
-    "db:validate": "npm run validate -w @devopsai/database"
+    "test": "pnpm -r --if-present run test",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --filter @devopsai/dashboard run typecheck",
+    "build": "pnpm --filter @devopsai/dashboard run build",
+    "db:generate": "pnpm --filter @devopsai/database run generate",
+    "db:validate": "pnpm --filter @devopsai/database run validate",
+    "db:push": "pnpm --filter @devopsai/database run push:local"
   },
   "devDependencies": {
     "typescript": "5.9.3",

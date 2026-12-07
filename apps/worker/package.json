@@ -7,7 +7,7 @@
     "start": "node src/index.ts"
   },
   "dependencies": {
-    "@devopsai/config": "0.1.0",
+    "@devopsai/config": "workspace:*",
     "bullmq": "^5.0.0",
     "ioredis": "^5.0.0"
   }

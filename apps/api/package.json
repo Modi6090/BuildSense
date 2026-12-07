@@ -8,8 +8,8 @@
     "test": "node --test src/app.test.ts"
   },
   "dependencies": {
-    "@devopsai/config": "0.1.0",
-    "@devopsai/shared": "0.1.0",
+    "@devopsai/config": "workspace:*",
+    "@devopsai/shared": "workspace:*",
     "express": "5.2.1"
   },
   "devDependencies": {
