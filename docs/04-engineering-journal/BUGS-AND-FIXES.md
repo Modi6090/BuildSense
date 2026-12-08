@@ -1,0 +1,21 @@
+# Bugs and fixes
+
+Dates and messages below are preserved where available. Severity is a retrospective assessment of development or verification impact.
+
+| ID | Affected area | Status |
+| --- | --- | --- |
+| [BUG-001](bugs/BUG-001-DOCKER-SOCKET.md) | Docker daemon permissions | Resolved for approved runs |
+| [BUG-002](bugs/BUG-002-PRISMA-ENV.md) | Prisma environment loading | Fixed with workspace configuration |
+| [BUG-003](bugs/BUG-003-NEXT-BUILD-RACE.md) | Next.js build output | Resolved by serial execution |
+| [BUG-004](bugs/BUG-004-FASTAPI-ENV.md) | Python test interpreter | Resolved in isolated QA environment |
+| [BUG-005](bugs/BUG-005-PHASE-REF.md) | Acceptance revision | Ref identified. Full phase acceptance pending. |
+| [BUG-006](bugs/BUG-006-WORKSPACE-INSTALL.md) | Dependency resolution | Resolved in clean frozen install, reported |
+| [BUG-007](bugs/BUG-007-POSTGRES-READINESS.md) | PostgreSQL initialization race | Resolved in QA |
+| [BUG-008](bugs/BUG-008-UUID-FIXTURE-TYPES.md) | TypeScript OAuth fixtures | Resolved in committed suite |
+| [BUG-009](bugs/BUG-009-GIT-METADATA.md) | Git metadata access | Readable in the current checkout |
+| [BUG-010](bugs/BUG-010-MANAGED-NETWORK.md) | Managed socket access | Environment-specific workarounds verified |
+| [BUG-011](bugs/BUG-011-PRISMA-P1001.md) | Host database connectivity | Historical target failure unresolved in that environment |
+
+No standalone Compose YAML defect or Redis configuration defect is established by the reviewed records. The Redis outage in QA was an intentional [experiment](EXPERIMENTS.md).
+
+Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).

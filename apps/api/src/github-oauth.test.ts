@@ -46,6 +46,7 @@ function fixture() {
     async saveAccount(account) {
       if (failures.database) throw new Error(`${token} ${authCode}`);
       accounts.push(account);
+      return tenant;
     },
   };
   const fetcher: typeof fetch = async (input, options) => {
@@ -126,6 +127,7 @@ test("OAuth binds PKCE and state to the browser and ignores callback organizatio
   const response = await f.callback(state, cookie);
   assert.equal(response.status, 200);
   assert.match(response.wire, /"connected":true/);
+  assert.match(response.wire, new RegExp(`"githubAccountId":"${tenant}"`));
   assert.match(response.header("set-cookie")!, /Expires=Thu, 01 Jan 1970/);
   assert.equal(createHash("sha256").update(f.exchanges[0]).digest("base64url"), challenge);
   const [account] = f.accounts;

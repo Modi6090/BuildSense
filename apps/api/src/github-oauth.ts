@@ -1,25 +1,16 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { Router } from "express";
 import type { Request } from "express";
 import type { githubOAuthEnv } from "@devopsai/config";
 import type { GitHubOAuthStore } from "./github-oauth-store.ts";
 import { encryptGitHubToken } from "./github-token.ts";
+import { trustedOrganization } from "./gateway-organization.ts";
 
 const stateLifetimeMs = 10 * 60 * 1000;
 const opaqueValue = /^[A-Za-z0-9_-]{43}$/;
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 type OAuthConfig = NonNullable<ReturnType<typeof githubOAuthEnv>>;
-
-function trustedOrganization(request: Request, gatewayKey: Buffer) {
-  const presentedKey = request.get("X-DevOpsAI-Gateway-Key");
-  const organization = request.get("X-DevOpsAI-Organization");
-  if (!presentedKey || !/^[0-9a-f]{64}$/i.test(presentedKey) ||
-      !timingSafeEqual(Buffer.from(presentedKey, "hex"), gatewayKey) ||
-      !organization || !uuid.test(organization)) return undefined;
-  return organization.toLowerCase();
-}
 
 function browserVerifier(request: Request, cookieName: string) {
   const cookies = request.headers.cookie?.split(";").map((cookie) => cookie.trim()) ?? [];
@@ -64,7 +55,7 @@ export function createGitHubOAuthRouter(
 
   router.get("/connect", async (request, response) => {
     const organizationId = trustedOrganization(request, gatewayKey);
-    if (!organizationId || request.get("Sec-Fetch-Site") === "cross-site") {
+    if (!organizationId) {
       response.status(403).json({ error: "Organization access required" });
       return;
     }
@@ -87,7 +78,7 @@ export function createGitHubOAuthRouter(
     authorization.search = new URLSearchParams({
       client_id: config.GITHUB_OAUTH_CLIENT_ID,
       redirect_uri: callbackUrl,
-      scope: "read:user",
+      scope: config.GITHUB_OAUTH_PRIVATE_REPOSITORIES === "true" ? "read:user repo" : "read:user",
       state,
       code_challenge: digest(verifier).toString("base64url"),
       code_challenge_method: "S256",
@@ -161,8 +152,8 @@ export function createGitHubOAuthRouter(
       response.status(502).json({ error: "GitHub authorization could not be completed" });
       return;
     }
-    await store.saveAccount(account);
-    response.status(200).json({ connected: true });
+    const githubAccountId = await store.saveAccount(account);
+    response.status(200).json({ connected: true, githubAccountId });
   });
 
   return router;

@@ -59,6 +59,9 @@ model Repository {
   owner              String
   name               String
   isPrivate          Boolean        @map("is_private")
+  url                String?
+  visibility         String?
+  defaultBranch      String?        @map("default_branch")
   disconnectedAt     DateTime?      @map("disconnected_at")
   createdAt          DateTime       @default(now()) @map("created_at")
   updatedAt          DateTime       @updatedAt @map("updated_at")

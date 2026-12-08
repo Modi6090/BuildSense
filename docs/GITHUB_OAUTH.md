@@ -10,7 +10,7 @@ GitHub authorization uses S256 PKCE and requests `read:user` for account identit
 
 ## Authorize the organization at the gateway
 
-This repository has no user-session or membership service. Deploy the API behind a trusted gateway with an identity and membership source. For `GET /api/github/connect`, the gateway must authenticate the browser user and verify they can manage GitHub connections for an existing DevOpsAI organization. After authorization, it injects two upstream request headers.
+This repository has no user-session or membership service. Deploy the API behind a trusted gateway with an identity and membership source. For the connect and repository management routes, the gateway authenticates the browser user and verifies they can manage GitHub connections for an existing DevOpsAI organization. After authorization, it injects two upstream request headers.
 
 | Header | Value |
 | --- | --- |
@@ -19,8 +19,16 @@ This repository has no user-session or membership service. Deploy the API behind
 
 Keep the API upstream private and strip both headers from all incoming client requests at the gateway before setting trusted values. Keep the key out of client code, responses, and logs. Publish the callback at the same hostname as the connect URL and allow the browser's top-level return from GitHub. The callback identifies the organization from PostgreSQL state and checks the browser cookie before any code exchange. Configure access logs and tracing to omit OAuth query strings, cookies, authorization headers, and gateway credentials.
 
-Open the connect URL from the authorized browser on the gateway origin. After GitHub consent, expect HTTP 200 and `{"connected":true}`. The OAuth attempt expires after ten minutes and can be consumed once. The most recent connect request in a browser supplies the current cookie. Start a new attempt after an expired, canceled, or failed callback.
+Open the connect URL from the authorized browser on the gateway origin. After GitHub consent, expect HTTP 200 with `connected: true` and a DevOpsAI `githubAccountId`. The OAuth attempt expires after ten minutes and can be consumed once. The most recent connect request in a browser supplies the current cookie. Start a new attempt after an expired, canceled, or failed callback.
+
+## Manage repositories
+
+Repository management uses the connected account's GitHub permissions. To enable private repository access, set `GITHUB_OAUTH_PRIVATE_REPOSITORIES=true` and reconnect the account. This adds the GitHub OAuth App `repo` scope, which grants broad repository access. Leave the setting at its default of `false` for public-only setup. A token already granted repository access retains its GitHub permissions until changed or revoked at GitHub. [GitHub OAuth App scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps)
+
+List repository candidates with `GET /api/github/repositories`, then pass the GitHub repository ID to `POST /api/repositories`. If the organization has multiple connected accounts, use the account ID from the OAuth callback in both requests. Keep the returned DevOpsAI repository UUID for disconnection. See the [API reference](API.md#github-repositories) for payloads and status codes.
+
+Repository access is checked against the selected account's authenticated GitHub repository list, which can contain owned repositories, collaborator repositories, and repositories accessible through organization membership. Each connection belongs to the DevOpsAI organization authorized by the gateway. Reconnecting after disconnection restores the same local record and keeps its previous workflow runs and webhook events.
 
 ## Verify without GitHub credentials
 
-Run `pnpm test` for the synthetic browser flow and token-security tests. To also test atomic state consumption and tenant-scoped account persistence, apply the migrations to a disposable PostgreSQL database and set `DEVOPSAI_OAUTH_TEST_DATABASE_URL` to its connection before running `pnpm --filter @devopsai/api test`.
+Run `pnpm test` for the synthetic GitHub responses and security tests. To also test PostgreSQL state consumption and the repository lifecycle, apply the migrations to a disposable PostgreSQL database and set `DEVOPSAI_OAUTH_TEST_DATABASE_URL` and `DEVOPSAI_REPOSITORY_TEST_DATABASE_URL` to its connection before running `pnpm --filter @devopsai/api test`.

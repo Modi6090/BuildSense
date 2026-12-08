@@ -3,13 +3,16 @@ import { PrismaClient } from "@devopsai/database";
 import { createApp } from "./app.ts";
 import { createGitHubOAuthRouter } from "./github-oauth.ts";
 import { createGitHubOAuthStore } from "./github-oauth-store.ts";
+import { createRepositoryRouter } from "./repositories.ts";
+import { createRepositoryStore } from "./repository-store.ts";
 
 try {
   const { API_HOST, API_PORT } = apiEnv();
   const oauth = githubOAuthEnv();
   const db = oauth ? new PrismaClient({ datasourceUrl: oauth.DATABASE_URL }) : undefined;
   const github = oauth && db ? createGitHubOAuthRouter(oauth, createGitHubOAuthStore(db)) : undefined;
-  const server = createApp(github).listen(API_PORT, API_HOST);
+  const repositories = oauth && db ? createRepositoryRouter(oauth, createRepositoryStore(db)) : undefined;
+  const server = createApp(github, repositories).listen(API_PORT, API_HOST);
   server.once("listening", () => {
     console.info(JSON.stringify({ service: "api", event: "listening", port: API_PORT }));
   });

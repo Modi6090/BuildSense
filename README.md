@@ -1,6 +1,10 @@
 # DevOpsAI
 
-DevOpsAI is a GitHub Actions failure investigation platform. Phase 1 establishes its service boundaries and local development stack.
+DevOpsAI is a GitHub Actions failure investigation platform. The engineering handbook tracks the current implementation, verification, and remaining work.
+
+## Engineering documentation
+
+Start with the [engineering handbook](docs/README.md), [current status](docs/08-project-memory/CURRENT-STATUS.md), or [Codex context restore guide](docs/08-project-memory/CONTEXT-RESTORE.md).
 
 ## Run with Docker Compose
 

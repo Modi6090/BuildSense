@@ -47,12 +47,13 @@ export function createGitHubOAuthStore(db: PrismaClient) {
       tokenExpiresAt: Date | null;
     }) {
       const { organizationId, githubUserId, ...data } = account;
-      await db.gitHubAccount.upsert({
+      const { id } = await db.gitHubAccount.upsert({
         where: { organizationId_githubUserId: { organizationId, githubUserId } },
         create: account,
         update: data,
         select: { id: true },
       });
+      return id;
     },
   };
 }

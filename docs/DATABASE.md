@@ -17,6 +17,8 @@ Composite foreign keys prevent a repository, event, or run from linking to a par
 
 Migration `20261208000100_github_oauth` adds nullable token metadata and the `GitHubOAuthState` table. State rows hold digests of the state and browser verifier, the authorized organization, and the expiration time. The callback consumes a state with one conditional database delete. Reconnecting an account updates its ciphertext and token metadata within that organization.
 
+Migration `20261208000200_repository_metadata` adds nullable URL, visibility, and default branch columns. Existing connections keep their current data. New connections and reactivations populate all three fields from GitHub. Reactivation clears `disconnectedAt` on the same repository row, preserving foreign keys from events and workflow runs.
+
 ## Local connection
 
 Compose initializes the `devopsai` database and user from the `postgres` service. The password comes from root `.env` via `POSTGRES_PASSWORD`. For an existing volume, the URL must use the password already set in PostgreSQL.

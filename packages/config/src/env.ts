@@ -24,6 +24,7 @@ const githubOAuthSchema = z.object({
   }),
   GITHUB_OAUTH_GATEWAY_KEY: key,
   GITHUB_TOKEN_ENCRYPTION_KEY: key,
+  GITHUB_OAUTH_PRIVATE_REPOSITORIES: z.enum(["true", "false"]).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
 });
 
@@ -51,5 +52,7 @@ export const apiEnv = (env = process.env) => parseEnv(apiSchema, env);
 export const workerEnv = (env = process.env) => parseEnv(workerSchema, env);
 export function githubOAuthEnv(env = process.env) {
   if (githubOAuthKeys.every((name) => !env[name])) return undefined;
-  return parseEnv(githubOAuthSchema, env);
+  return parseEnv(githubOAuthSchema, env.GITHUB_OAUTH_PRIVATE_REPOSITORIES === ""
+    ? { ...env, GITHUB_OAUTH_PRIVATE_REPOSITORIES: undefined }
+    : env);
 }
