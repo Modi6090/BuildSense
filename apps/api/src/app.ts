@@ -1,7 +1,8 @@
 import express from "express";
+import type { Router } from "express";
 import type { HealthResponse } from "@devopsai/shared";
 
-export function createApp() {
+export function createApp(githubOAuth?: Router) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -9,6 +10,8 @@ export function createApp() {
     const health: HealthResponse = { status: "ok", service: "api" };
     response.set("Cache-Control", "no-store").json(health);
   });
+
+  if (githubOAuth) app.use("/api/github", githubOAuth);
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Not found" });

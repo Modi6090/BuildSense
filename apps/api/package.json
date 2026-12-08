@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.ts",
-    "test": "node --test src/app.test.ts"
+    "test": "node --test src/*.test.ts"
   },
   "dependencies": {
     "@devopsai/config": "workspace:*",
+    "@devopsai/database": "workspace:*",
     "@devopsai/shared": "workspace:*",
     "express": "5.2.1"
   },

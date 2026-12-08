@@ -46,6 +46,12 @@ services:
     command: ["node", "apps/api/src/server.ts"]
     environment:
       API_HOST: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL:-}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      GITHUB_OAUTH_CALLBACK_URL: ${GITHUB_OAUTH_CALLBACK_URL:-}
+      GITHUB_OAUTH_GATEWAY_KEY: ${GITHUB_OAUTH_GATEWAY_KEY:-}
+      GITHUB_TOKEN_ENCRYPTION_KEY: ${GITHUB_TOKEN_ENCRYPTION_KEY:-}
     ports: ["127.0.0.1:4000:4000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => {if (!r.ok) process.exit(1)})"]

@@ -16,6 +16,7 @@ FROM dependencies AS services
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY packages packages
+RUN pnpm run db:generate
 USER node
 
 FROM dependencies AS dashboard

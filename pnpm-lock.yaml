@@ -20,6 +20,9 @@ importers:
       '@devopsai/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@devopsai/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@devopsai/shared':
         specifier: workspace:*
         version: link:../../packages/shared

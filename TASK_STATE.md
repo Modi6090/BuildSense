@@ -131,3 +131,43 @@ On a machine with package registry access and a usable Docker daemon, run `npm i
 - After the infrastructure checks pass, implement and test OAuth state, callback, and encrypted token storage first. Follow with authenticated repository ownership and persistence, then raw-body webhook HMAC and delivery deduplication, and finally durable dispatch to BullMQ with retry, duplicate handling, and shutdown tests. Keep AI and log analysis out of this phase.
 - Only this checkpoint changed during the audit.
 - `pnpm typecheck`, `pnpm test`, `pnpm db:validate`, and `pnpm db:generate` passed during the audit.
+
+## Phase 2 verification — 2026-12-08
+
+- **Current objective.** Verify the Phase 2 release candidate from infrastructure through GitHub delivery, PostgreSQL persistence, BullMQ dispatch, and retries.
+- **Work completed.** Audited local `main` at `0ba1488` and the pre-existing untracked workflow fixture. Confirmed the checkout contains the Phase 1 API, baseline schema, and queue health service. Exercised signed, invalidly signed, unsigned, malformed, and duplicate deliveries using synthetic fixtures. All returned the generic 404.
+- **Files changed.** `docs/PHASE_2_QA_REPORT.md` and `TASK_STATE.md`. Application code and the pre-existing workflow fixture were preserved.
+- **Commands executed.** `pnpm test`, `pnpm typecheck`, `node --test-isolation=none --test packages/config/src/env.test.ts apps/api/src/app.test.ts`, FastAPI unittest discovery, Compose configuration and startup with the example environment, authenticated `psql` probes and baseline SQL, Redis `PING`, and an in-process Express fault probe.
+- **Errors encountered.** Docker socket access required escalation. The first PostgreSQL TCP probe raced initialization. The system Python lacked FastAPI. The retry after container readiness and the isolated virtual environment resolved these test setup failures.
+- **Tests and verification results.** Four Node tests and two Python tests passed. Type checking passed. PostgreSQL returned `1`, Redis returned `PONG`, and the live schema contained only `organizations` with zero rows. The fault probe returned a sanitized HTTP 500. All six Compose services reached healthy status. Live webhook requests returned 404 and produced zero application jobs. A separate Redis-backed job retried successfully. Worker health transitioned 200 → 503 → 200 across a Redis restart. The QA containers, network, and volumes were removed.
+- **Pending work and exact next step.** Phase 2 failed for this checkout. Identify the branch or commit containing Phase 2, then rerun the [QA matrix](docs/PHASE_2_QA_REPORT.md) with a designated non-production GitHub integration and HTTPS webhook. The current checkout cannot exercise the real workflow or the application retry path. Hold Phase 3 until acceptance passes.
+
+## Phase 2 Git investigation
+
+- **Current objective.** Locate the GitHub integration expected by QA at `0ba1488` before any application changes.
+- **Work completed.** Compared local refs with the refs advertised by GitHub, inspected both registered worktrees, and searched both commits, the reflogs, stash list, unreachable objects, and working-tree source. Only `main` exists locally and on GitHub, at `0ba1488`. The detached worktree is clean at the same commit. No recoverable Phase 2 implementation or evidence of removal was found. The local workflow is a test fixture.
+- **Files changed.** Appended this checkpoint to the already modified `TASK_STATE.md`. The QA report, fixture, application files, and Git refs were preserved.
+- **Commands executed.** `git status`, `git branch -avv`, `git ls-remote --symref origin`, `git worktree list`, `git stash list`, `git reflog --all`, `git fsck --full --no-reflogs --unreachable`, `git log --all`, `git diff`, `git grep`, and `rg`.
+- **Errors encountered.** The sandboxed remote query failed to resolve GitHub. The approved read-only retry succeeded.
+- **Tests and verification results.** Verified the source and Git history directly. No application tests were rerun during this investigation. OAuth, repository listing and persistence, webhook routing and HMAC verification, delivery-ID deduplication, the `WebhookEvent` model and migration, and application job dispatch and processing are absent.
+- **Pending work and exact next step.** Wait for approval. Review any separate clone or implementation ref the user identifies before creating code. If no other source exists, start Phase 2 on a feature branch from `0ba1488` and rerun the QA matrix before Phase 3.
+
+## Phase 2 Milestone 1 — Database
+
+- **Current objective.** Add the organization-scoped GitHub persistence layer on `feature/phase-2-github-integration` from `0ba1488`.
+- **Work completed.** Added Prisma models and a transactional migration for GitHub accounts, repositories, webhook events, and workflow run attempts. Composite foreign keys enforce tenant-consistent relationships. Delivery GUIDs are globally unique, GitHub repository IDs are unique within an organization, and attempts are unique per repository and run ID. Repository disconnection preserves history. An indexed dispatch timestamp supports finding pending events in Milestone 5.
+- **Files changed.** `packages/database/prisma/schema.prisma`, `packages/database/prisma/migrations/20261208000000_github_integration/migration.sql`, `docs/DATABASE.md`, and this checkpoint. Existing QA files were preserved.
+- **Commands executed.** `git switch -c feature/phase-2-github-integration 0ba1488`, Prisma format and migrate diff, `pnpm db:validate`, `pnpm db:generate`, `pnpm test`, `pnpm typecheck`, `bash /tmp/devopsai-phase2-m1-verify.sh`, and `git diff --check`.
+- **Errors encountered.** The sandbox blocked Git metadata writes and Docker socket access. Both succeeded after approval for the specific commands.
+- **Tests and verification results.** Prisma validation and client generation, workspace tests, and strict type checks passed. PostgreSQL 17 applied both migrations in sequence, preserved a seeded Phase 1 organization, and matched the Prisma schema with no drift. SQL checks passed for cross-tenant foreign keys, tenant-scoped repository IDs, global delivery uniqueness, run attempt uniqueness, pending event persistence, and history retention after disconnect. The disposable database was removed.
+- **Pending work and exact next step.** Stop here. On authorization to start Milestone 2, establish the trusted organization context for OAuth and implement state validation and ciphertext-only token persistence.
+
+## Phase 2 Milestone 2 — GitHub OAuth
+
+- **Current objective.** Implement and verify GitHub OAuth on `feature/phase-2-github-integration`.
+- **Work completed.** Audited the Phase 1 API and found no user-session, membership, or security helper implementation. Added opt-in connect and callback routes. The connect route requires a trusted gateway to authorize an organization. The callback uses S256 PKCE and atomically consumes one browser-bound PostgreSQL state with a ten-minute expiry. GitHub identity is upserted within the state organization with AES-256-GCM ciphertext and optional token metadata.
+- **Files changed.** API wiring and OAuth modules/tests, environment config and example, Compose and service-image wiring, Prisma client export, schema and additive OAuth migration, pnpm lockfile, `docs/API.md`, `docs/DATABASE.md`, `docs/GITHUB_OAUTH.md`, and this checkpoint.
+- **Commands executed.** `pnpm install --offline --ignore-scripts`, Prisma format, `pnpm db:validate`, `pnpm db:generate`, `pnpm test`, `pnpm typecheck`, `docker compose --env-file .env.example --profile app config --quiet`, `bash /tmp/devopsai-phase2-m2-verify.sh`, and `git diff --check`.
+- **Errors encountered.** Docker socket access required approval. A TypeScript check initially inferred the test UUID fixtures as template literal types. Widening them to strings resolved the strict type check.
+- **Tests and verification results.** All 11 API/config tests passed with disposable PostgreSQL 17 enabled. Coverage includes state validity, expiry, replay and concurrency, browser binding, PKCE, tenant scoping, provider and database errors, credential redaction, and authenticated encryption. The migration preserved existing account ciphertext and had zero schema drift. Prisma validation and client generation, workspace tests, strict TypeScript checks, and Compose configuration validation passed.
+- **Pending work and exact next step.** Stop after Milestone 2. A live GitHub check needs the documented gateway and a non-production OAuth App. Repository listing and webhook processing remain pending.

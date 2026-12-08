@@ -1,0 +1,19 @@
+name: DevOpsAI Integration Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test workflow
+        run: |
+          echo "DevOpsAI integration test"
+          echo "GitHub Actions is running successfully"

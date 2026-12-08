@@ -2,7 +2,20 @@
 
 PostgreSQL is the durable store and Prisma owns schema changes. Phase 1 defines the organization table with a UUID primary key, unique slug, name and creation timestamp. The Prisma client assigns UUIDs. Apply the baseline with `pnpm --filter @devopsai/database exec prisma migrate deploy` after setting `DATABASE_URL`.
 
-Phase 2 will add users, workspaces and memberships with explicit organization ownership and authorization tests.
+## GitHub integration
+
+Migration `20261208000000_github_integration` adds four tables in one transaction. It preserves existing organization rows.
+
+| Prisma model | Identity and storage |
+| --- | --- |
+| `GitHubAccount` | One row per organization and GitHub user ID. The token field is reserved for ciphertext produced by the OAuth service. |
+| `Repository` | One row per organization and GitHub repository ID. The account relationship includes the organization ID. Disconnect by setting `disconnectedAt` so event and run history remains linked. |
+| `WebhookEvent` | One row per GitHub delivery GUID across the database. The row stores the parsed payload and receipt time. A null `dispatchedAt` marks an event eligible for dispatch. The dispatch milestone owns reconciliation with Redis. |
+| `WorkflowRun` | One row per organization, repository, GitHub run ID, and run attempt. A GitHub rerun can share its run ID with earlier attempts. |
+
+Composite foreign keys prevent a repository, event, or run from linking to a parent in another organization. Queries and authorization still need to scope access by organization. Foreign keys restrict parent deletion to protect integration history. GitHub numeric IDs use PostgreSQL `bigint`. Convert Prisma `bigint` values to decimal strings when returning them as JSON.
+
+Migration `20261208000100_github_oauth` adds nullable token metadata and the `GitHubOAuthState` table. State rows hold digests of the state and browser verifier, the authorized organization, and the expiration time. The callback consumes a state with one conditional database delete. Reconnecting an account updates its ciphertext and token metadata within that organization.
 
 ## Local connection
 

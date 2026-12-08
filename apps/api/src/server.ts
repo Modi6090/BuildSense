@@ -1,9 +1,15 @@
-import { apiEnv } from "@devopsai/config";
+import { apiEnv, githubOAuthEnv } from "@devopsai/config";
+import { PrismaClient } from "@devopsai/database";
 import { createApp } from "./app.ts";
+import { createGitHubOAuthRouter } from "./github-oauth.ts";
+import { createGitHubOAuthStore } from "./github-oauth-store.ts";
 
 try {
   const { API_HOST, API_PORT } = apiEnv();
-  const server = createApp().listen(API_PORT, API_HOST);
+  const oauth = githubOAuthEnv();
+  const db = oauth ? new PrismaClient({ datasourceUrl: oauth.DATABASE_URL }) : undefined;
+  const github = oauth && db ? createGitHubOAuthRouter(oauth, createGitHubOAuthStore(db)) : undefined;
+  const server = createApp(github).listen(API_PORT, API_HOST);
   server.once("listening", () => {
     console.info(JSON.stringify({ service: "api", event: "listening", port: API_PORT }));
   });
@@ -17,6 +23,10 @@ try {
   const shutdown = () => {
     server.close((error) => {
       if (error) process.exitCode = 1;
+      db?.$disconnect().catch(() => {
+        console.error(JSON.stringify({ service: "api", event: "database_disconnect_error" }));
+        process.exitCode = 1;
+      });
     });
   };
   process.once("SIGINT", shutdown);

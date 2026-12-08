@@ -13,5 +13,97 @@ model Organization {
   name      String
   createdAt DateTime @default(now()) @map("created_at")
 
+  githubAccounts    GitHubAccount[]
+  repositories      Repository[]
+  githubOAuthStates GitHubOAuthState[]
+
   @@map("organizations")
+}
+
+model GitHubAccount {
+  id                   String       @id @default(uuid()) @db.Uuid
+  organizationId       String       @map("organization_id") @db.Uuid
+  githubUserId         BigInt       @map("github_user_id")
+  login                String
+  encryptedAccessToken String       @map("encrypted_access_token")
+  tokenType            String?      @map("token_type")
+  tokenScope           String?      @map("token_scope")
+  tokenExpiresAt       DateTime?    @map("token_expires_at")
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  repositories         Repository[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, githubUserId])
+  @@map("github_accounts")
+}
+
+model GitHubOAuthState {
+  stateDigest    String       @id @map("state_digest") @db.Char(64)
+  browserDigest  String       @map("browser_digest") @db.Char(64)
+  organizationId String       @map("organization_id") @db.Uuid
+  expiresAt      DateTime     @map("expires_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([organizationId])
+  @@map("github_oauth_states")
+}
+
+model Repository {
+  id                 String         @id @default(uuid()) @db.Uuid
+  organizationId     String         @map("organization_id") @db.Uuid
+  githubAccountId    String         @map("github_account_id") @db.Uuid
+  githubRepositoryId BigInt         @map("github_repository_id")
+  owner              String
+  name               String
+  isPrivate          Boolean        @map("is_private")
+  disconnectedAt     DateTime?      @map("disconnected_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  organization       Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  githubAccount      GitHubAccount  @relation(fields: [organizationId, githubAccountId], references: [organizationId, id], onDelete: Restrict)
+  webhookEvents      WebhookEvent[]
+  workflowRuns       WorkflowRun[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, githubRepositoryId])
+  @@index([organizationId, githubAccountId])
+  @@map("repositories")
+}
+
+model WebhookEvent {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  repositoryId   String     @map("repository_id") @db.Uuid
+  deliveryId     String     @unique @map("delivery_id") @db.Uuid
+  eventType      String     @map("event_type")
+  action         String?
+  payload        Json
+  receivedAt     DateTime   @default(now()) @map("received_at")
+  dispatchedAt   DateTime?  @map("dispatched_at")
+  repository     Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, repositoryId, receivedAt])
+  @@index([dispatchedAt, receivedAt])
+  @@map("webhook_events")
+}
+
+model WorkflowRun {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  repositoryId   String     @map("repository_id") @db.Uuid
+  githubRunId    BigInt     @map("github_run_id")
+  runAttempt     Int        @map("run_attempt")
+  status         String
+  conclusion     String?
+  headSha        String     @map("head_sha")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  repository     Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, repositoryId, githubRunId, runAttempt])
+  @@index([organizationId, repositoryId, createdAt])
+  @@map("workflow_runs")
 }

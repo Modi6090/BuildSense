@@ -12,6 +12,26 @@ const apiSchema = z.object({
   API_PORT: port(4000),
 });
 
+const key = z.string().regex(/^[0-9a-fA-F]{64}$/);
+const githubOAuthSchema = z.object({
+  GITHUB_OAUTH_CLIENT_ID: z.string().trim().min(1),
+  GITHUB_OAUTH_CLIENT_SECRET: z.string().trim().min(1),
+  GITHUB_OAUTH_CALLBACK_URL: z.url().refine((value) => {
+    const url = new URL(value);
+    return (url.protocol === "https:" ||
+      (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) &&
+      url.pathname === "/api/github/callback" && !url.username && !url.password && !url.search && !url.hash;
+  }),
+  GITHUB_OAUTH_GATEWAY_KEY: key,
+  GITHUB_TOKEN_ENCRYPTION_KEY: key,
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
+});
+
+const githubOAuthKeys = [
+  "GITHUB_OAUTH_CLIENT_ID", "GITHUB_OAUTH_CLIENT_SECRET", "GITHUB_OAUTH_CALLBACK_URL",
+  "GITHUB_OAUTH_GATEWAY_KEY", "GITHUB_TOKEN_ENCRYPTION_KEY",
+] as const;
+
 const workerSchema = z.object({
   WORKER_HOST: host,
   WORKER_PORT: port(4001),
@@ -29,3 +49,7 @@ function parseEnv<T>(schema: z.ZodType<T>, env: NodeJS.ProcessEnv): T {
 
 export const apiEnv = (env = process.env) => parseEnv(apiSchema, env);
 export const workerEnv = (env = process.env) => parseEnv(workerSchema, env);
+export function githubOAuthEnv(env = process.env) {
+  if (githubOAuthKeys.every((name) => !env[name])) return undefined;
+  return parseEnv(githubOAuthSchema, env);
+}
