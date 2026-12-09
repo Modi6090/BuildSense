@@ -11,7 +11,8 @@ flowchart LR
   Gateway --> API["Express API"]
   API --> GitHub["GitHub OAuth and REST"]
   API --> PG["PostgreSQL via Prisma"]
-  Worker["Worker health service"] --> Redis["Redis / BullMQ queue"]
+  Worker["Workflow dispatcher and worker"] --> Redis["Redis / BullMQ queue"]
+  Worker --> PG
   AI["FastAPI service"] --> Health["Health and OpenAPI"]
 ```
 
@@ -38,15 +39,15 @@ sequenceDiagram
   A-->>B: Account connection confirmation
 ```
 
-## Planned event-to-analysis flow
+## Phase 2 workflow delivery
 
 ```mermaid
 flowchart LR
-  Delivery["GitHub delivery"] --> Verify["Verify and validate event"]
-  Verify --> Persist["Durable receipt and workflow run"]
-  Persist --> Queue["Recoverable BullMQ dispatch"]
-  Queue --> Analyze["Sanitize logs and analyze failure"]
-  Analyze --> UI["Present evidence and advisory recommendations"]
+  Delivery["GitHub delivery"] --> Verify["Verify signature and connection"]
+  Verify --> Persist["Store receipt, pending dispatch and attempt"]
+  Persist --> Queue["Lease and publish workflow-event"]
+  Queue --> Consumer["Lock and process pending receipt"]
+  Consumer --> Result["Persist processing outcome"]
 ```
 
-See [Phase 2](../02-development-phases/PHASE-02-GITHUB-INTEGRATION.md) for the boundary between existing storage and future runtime delivery.
+See the [webhook architecture](WEBHOOK-ARCHITECTURE.md) and [queue design](QUEUE-AND-WORKER.md). Log retrieval and advisory analysis remain planned for [Phase 3](../02-development-phases/PHASE-03-CI-CD-ANALYSIS.md).

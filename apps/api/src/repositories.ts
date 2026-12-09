@@ -1,7 +1,8 @@
+import { githubRepositoryId } from "@devopsai/database";
 import { json, Router } from "express";
 import type { ErrorRequestHandler, Request, RequestHandler } from "express";
 import { trustedOrganization, uuid } from "./gateway-organization.ts";
-import { GitHubRepositoryError, githubRepositoryId, listGitHubRepositories } from "./github-repository-client.ts";
+import { GitHubRepositoryError, listGitHubRepositories } from "./github-repository-client.ts";
 import { decryptGitHubToken } from "./github-token.ts";
 import type { RepositoryStore } from "./repository-store.ts";
 

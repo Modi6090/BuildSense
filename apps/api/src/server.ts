@@ -1,5 +1,6 @@
-import { apiEnv, githubOAuthEnv } from "@devopsai/config";
+import { apiEnv, githubOAuthEnv, githubWebhookEnv } from "@devopsai/config";
 import { PrismaClient } from "@devopsai/database";
+import { createGitHubWebhookRouter } from "./github-webhook.ts";
 import { createApp } from "./app.ts";
 import { createGitHubOAuthRouter } from "./github-oauth.ts";
 import { createGitHubOAuthStore } from "./github-oauth-store.ts";
@@ -9,10 +10,13 @@ import { createRepositoryStore } from "./repository-store.ts";
 try {
   const { API_HOST, API_PORT } = apiEnv();
   const oauth = githubOAuthEnv();
-  const db = oauth ? new PrismaClient({ datasourceUrl: oauth.DATABASE_URL }) : undefined;
+  const webhook = githubWebhookEnv();
+  const databaseUrl = oauth?.DATABASE_URL ?? webhook?.DATABASE_URL;
+  const db = databaseUrl ? new PrismaClient({ datasourceUrl: databaseUrl }) : undefined;
   const github = oauth && db ? createGitHubOAuthRouter(oauth, createGitHubOAuthStore(db)) : undefined;
   const repositories = oauth && db ? createRepositoryRouter(oauth, createRepositoryStore(db)) : undefined;
-  const server = createApp(github, repositories).listen(API_PORT, API_HOST);
+  const webhooks = webhook && db ? createGitHubWebhookRouter(db, Buffer.from(webhook.GITHUB_WEBHOOK_MASTER_KEY, "hex")) : undefined;
+  const server = createApp(github, repositories, webhooks).listen(API_PORT, API_HOST);
   server.once("listening", () => {
     console.info(JSON.stringify({ service: "api", event: "listening", port: API_PORT }));
   });

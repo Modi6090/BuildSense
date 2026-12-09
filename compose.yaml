@@ -47,6 +47,7 @@ services:
     environment:
       API_HOST: 0.0.0.0
       DATABASE_URL: ${DATABASE_URL:-}
+      GITHUB_WEBHOOK_MASTER_KEY: ${GITHUB_WEBHOOK_MASTER_KEY:-}
       GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
       GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
       GITHUB_OAUTH_CALLBACK_URL: ${GITHUB_OAUTH_CALLBACK_URL:-}
@@ -69,6 +70,11 @@ services:
     command: ["node", "apps/worker/src/index.ts"]
     environment:
       REDIS_URL: redis://redis:6379
+      DATABASE_URL: ${DATABASE_URL:-}
+      WORKFLOW_QUEUE_ENABLED: ${WORKFLOW_QUEUE_ENABLED:-false}
+      WORKFLOW_QUEUE_ATTEMPTS: ${WORKFLOW_QUEUE_ATTEMPTS:-5}
+      WORKFLOW_QUEUE_BACKOFF_MS: ${WORKFLOW_QUEUE_BACKOFF_MS:-1000}
+      WORKFLOW_DISPATCH_INTERVAL_MS: ${WORKFLOW_DISPATCH_INTERVAL_MS:-2000}
     depends_on:
       redis:
         condition: service_healthy

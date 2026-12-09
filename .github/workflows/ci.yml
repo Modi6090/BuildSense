@@ -26,6 +26,14 @@ jobs:
         working-directory: apps/ai-engine
       - run: docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml --profile app up --build --wait --wait-timeout 180
       - run: pnpm --filter @devopsai/database exec prisma migrate deploy
+      - name: Verify Phase 2 with disposable PostgreSQL and Redis
+        run: |
+          export DEVOPSAI_OAUTH_TEST_DATABASE_URL="$DATABASE_URL"
+          export DEVOPSAI_REPOSITORY_TEST_DATABASE_URL="$DATABASE_URL"
+          export DEVOPSAI_WEBHOOK_TEST_DATABASE_URL="$DATABASE_URL"
+          export DEVOPSAI_QUEUE_TEST_DATABASE_URL="$DATABASE_URL"
+          export DEVOPSAI_QUEUE_TEST_REDIS_URL=redis://127.0.0.1:6379
+          node --test --test-isolation=none packages/config/src/env.test.ts apps/api/src/*.test.ts apps/worker/src/*.test.ts
       - run: curl --fail http://127.0.0.1:4000/health && curl --fail http://127.0.0.1:3000/
       - if: failure()
         run: docker compose --profile app logs --no-color

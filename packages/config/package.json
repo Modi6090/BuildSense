@@ -7,7 +7,7 @@
     "test": "node --test src/env.test.ts"
   },
   "dependencies": {
-    "zod": "4.5.4"
+    "zod": "4.6.6"
   },
   "exports": "./src/env.ts"
 }

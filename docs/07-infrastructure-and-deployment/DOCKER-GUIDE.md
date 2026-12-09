@@ -17,3 +17,15 @@ docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml up -d 
 ```
 
 Use `docker compose --profile app down` for ordinary shutdown with named volumes retained. The CI workflow removes only its disposable volumes. See [database setup](DATABASE-SETUP.md) for migrations and [Docker socket diagnosis](../04-engineering-journal/bugs/BUG-001-DOCKER-SOCKET.md) for permission failures.
+
+## Prisma engine download fails during build
+
+An `ECONNRESET` or `ETIMEDOUT` from `@prisma/engines` means the build container lost its connection while fetching a Prisma engine. The dashboard stage installs the workspace without running dependency lifecycle scripts. The services stage generates Prisma Client explicitly and caches downloaded engines across builds. A cold API or worker build still needs access to the Prisma engine CDN.
+
+Retry with the existing build cache after connectivity recovers.
+
+```sh
+docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml \
+  --profile app up -d --build --wait
+curl --fail http://127.0.0.1:4000/health
+```

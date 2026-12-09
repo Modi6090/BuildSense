@@ -1,3 +1,5 @@
+import { githubRepositoryId } from "@devopsai/database";
+
 export class GitHubRepositoryError extends Error {
   readonly status: number;
   readonly retryAfter?: number;
@@ -7,13 +9,6 @@ export class GitHubRepositoryError extends Error {
     this.status = status;
     this.retryAfter = retryAfter;
   }
-}
-
-export function githubRepositoryId(value: unknown): bigint | undefined {
-  if (typeof value === "number" && Number.isSafeInteger(value)) value = String(value);
-  if (typeof value !== "string" || !/^[1-9][0-9]{0,18}$/.test(value)) return;
-  const id = BigInt(value);
-  if (id <= 9223372036854775807n) return id;
 }
 
 function object(value: unknown): Record<string, unknown> {

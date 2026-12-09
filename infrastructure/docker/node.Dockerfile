@@ -10,13 +10,19 @@ COPY apps/worker/package.json apps/worker/
 COPY packages/config/package.json packages/config/
 COPY packages/database/package.json packages/database/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile
+# Prisma is generated explicitly in the services stage.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM dependencies AS services
+COPY packages/database/prisma/schema.prisma packages/database/prisma/schema.prisma
+RUN --mount=type=cache,target=/root/.cache/prisma \
+    for attempt in 1 2 3; do \
+      if pnpm run db:generate; then exit 0; fi; \
+      if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 5))"; fi; \
+    done; exit 1
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY packages packages
-RUN pnpm run db:generate
 USER node
 
 FROM dependencies AS dashboard

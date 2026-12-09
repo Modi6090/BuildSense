@@ -2,7 +2,7 @@ import express from "express";
 import type { Router } from "express";
 import type { HealthResponse } from "@devopsai/shared";
 
-export function createApp(githubOAuth?: Router, repositories?: Router) {
+export function createApp(githubOAuth?: Router, repositories?: Router, githubWebhooks?: Router) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -11,6 +11,7 @@ export function createApp(githubOAuth?: Router, repositories?: Router) {
     response.set("Cache-Control", "no-store").json(health);
   });
 
+  if (githubWebhooks) app.use("/api", githubWebhooks);
   if (repositories) app.use("/api", repositories);
   if (githubOAuth) app.use("/api/github", githubOAuth);
 

@@ -24,3 +24,7 @@ Migration `20261208000200_repository_metadata` adds nullable URL, visibility, an
 Compose initializes the `devopsai` database and user from the `postgres` service. The password comes from root `.env` via `POSTGRES_PASSWORD`. For an existing volume, the URL must use the password already set in PostgreSQL.
 
 Use `localhost:5432` with the host override and `postgres:5432` from a container on the Compose network. Both use `postgresql://devopsai:<encoded-password>@<host>:5432/devopsai`. Put the host URL in `packages/database/.env` using the package example. Inject the container URL through the environment of the service that needs it.
+
+Migration `20261208000300_workflow_event_metadata` adds nullable workflow name, branch, URL, and provider creation/update timestamps to existing run attempts. The signed delivery and current attempt projection are persisted in one transaction.
+
+Migration `20261208000400_webhook_outbox` adds the dispatch eligibility, processing outcome and failure fields to the existing event table. It marks compatible undispatched Milestone 4 receipts pending and leaves other historical payloads alone. New receipts get the eligibility timestamp from the webhook transaction. See [queue and worker](01-architecture/QUEUE-AND-WORKER.md).

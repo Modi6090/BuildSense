@@ -24,3 +24,19 @@ The trusted gateway must authenticate the caller and authorize management of Git
 | `DELETE /api/repositories/:id` | Use the DevOpsAI connection UUID from POST. HTTP 204 marks the connection disconnected and retains workflow runs and webhook events. Repeating the request returns 204. A missing or foreign-organization connection returns 404. |
 
 When more than one account is connected, provide the DevOpsAI `githubAccountId` returned by OAuth. An ambiguous account returns 409. Invalid input returns 400. POST returns 415 for an unsupported content type and 413 for a body over 4 KiB. An expired or revoked token returns 401 with a reconnect message. Gateway and GitHub permission errors return 403. A missing account or repository outside the account's accessible list returns 404. GitHub rate limits return 429 with `Retry-After`. GitHub transport and upstream failures return a generic 502. Storage and token decryption failures return a generic 500. Responses are uncached and omit tokens and provider error bodies. [GitHub authenticated repository listing](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user) · [GitHub rate-limit responses](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api)
+
+## GitHub webhooks
+
+`POST /api/webhooks/github?connectionId=<repository connection UUID>` accepts uncompressed `application/json` up to 1 MiB. Supply `X-GitHub-Event`, a UUID `X-GitHub-Delivery`, and `X-Hub-Signature-256` computed with the connection-specific secret.
+
+| Status | Meaning |
+| --- | --- |
+| 202 | A verified workflow delivery and its run projection were persisted. |
+| 200 | Same-connection duplicate, signed ping or signed unsupported event. |
+| 400 | Invalid routing or headers, JSON, or workflow payload. |
+| 401 | Missing, malformed or incorrect signature. |
+| 404 | Unavailable, disconnected or mismatched connection, or delivery owned by another connection. |
+| 413 / 415 | Oversized body or unsupported body encoding or type. |
+| 503 | Persistence failed. Delivery was not acknowledged as accepted. |
+
+See [webhook architecture](01-architecture/WEBHOOK-ARCHITECTURE.md).

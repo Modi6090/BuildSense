@@ -191,3 +191,31 @@ On a machine with package registry access and a usable Docker daemon, run `npm i
 - **Errors encountered.** No new application error was observed. Initial execution lacked database fixture URLs by design for the documentation-session test scope.
 - **Tests and verification results.** Direct Node suite passed 13 cases with 2 PostgreSQL cases skipped. The prior full Milestone 3 run remains documented separately. See [test results](docs/06-testing-and-quality/TEST-RESULTS.md).
 - **Pending work and exact next step.** Use [context restoration](docs/08-project-memory/CONTEXT-RESTORE.md) and check Git state. Live Milestone 3 verification still needs the designated non-production gateway and OAuth App. Later milestones remain outside the current scope.
+
+## Phase 2 Milestone 4 — Webhook ingestion
+
+- **Objective and completed work.** Added signed tenant-scoped webhook ingestion, delivery uniqueness and atomic workflow attempt persistence.
+- **Files changed.** Webhook router and tests, API mounting, shared database projection, additive workflow metadata migration, config/Compose and integration documentation.
+- **Commands and verification.** Executed `bash /tmp/devopsai-phase2-qa.sh milestone4` with disposable PostgreSQL 17. Prisma generation, validation, deployment of five migrations and schema diff passed. The HTTP integration test passed all signature, validation, tenancy, persistence, concurrency and replay assertions.
+- **Errors.** Managed Docker access needed escalation. No critical Milestone 4 test failed.
+- **Next step.** Implement the durable dispatch and worker path in Milestone 5.
+
+## Phase 2 Milestones 5 and 6 — Durable dispatch and acceptance
+
+- **Current objective.** Finish Phase 2 with locally verified webhook-to-worker delivery and report live acceptance separately.
+- **Work completed.** Reused the existing webhook receipt as a PostgreSQL outbox and the existing BullMQ queue. Implemented leased dispatch, deterministic job IDs, retry and reconciliation, worker processing, failed-job recording and graceful shutdown. Added CI regression coverage, patched audited direct dependencies, and updated engineering documentation.
+- **Files changed.** See the [session file inventory](docs/04-engineering-journal/sessions/SES-006-PHASE-2-ACCEPTANCE.md#file-inventory).
+- **Commands executed.** Milestone 5 gate, full workspace and isolated direct Node suites, Prisma generation/validation/deployment/drift and upgrade checks, workspace type checking, Compose configuration validation, Python unittest discovery, npm dependency audit, and Git diff checks.
+- **Errors encountered.** Redis fixtures initially pinged before readiness, and consecutive tests sharing a Redis queue delayed stalled-job recovery. Waiting for readiness and separating fixtures resolved them. Managed Docker, Python sockets, and package registry access required approval.
+- **Tests and verification.** Two isolated Node runs passed all 25 cases, and a final targeted worker rerun passed eight cases. Python passed both cases. The production dashboard build passed. Six migrations applied with zero drift and the backfill preserved historical rows. The dependency audit reports zero critical, five high and five moderate advisories after direct dependency fixes. The personal project, current-task, decision and lesson files were updated. See [current QA results](docs/PHASE_2_QA_REPORT.md#current-phase-2-verification).
+- **Pending work and exact next step.** Configure a non-production OAuth App, gateway, repository and public webhook endpoint, then verify a real delivery and redelivery. Review remaining dependency advisories before release. Hold Phase 3. All implementation changes remain local on the feature branch.
+
+## Docker build recovery — 2026-12-09
+
+- **Current objective.** Recover local Compose startup after the Prisma engine postinstall failed.
+- **Work completed.** Moved Prisma engine acquisition out of the shared frozen install and into an explicit cached, retried generation step for API and worker. Recorded [BUG-014](docs/04-engineering-journal/bugs/BUG-014-PRISMA-DOCKER-DOWNLOAD.md).
+- **Files changed.** Node Dockerfile, Docker guide, bug record and index, and this checkpoint.
+- **Commands executed.** Compose configuration validation, the app-profile image build, resumed `docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml --profile app up -d --build --wait`, and `git diff --check`.
+- **Errors encountered.** Reported `ECONNRESET` with underlying `ETIMEDOUT` in Prisma postinstall. The session restart interrupted verification. The resumed build reused the completed dependency and Prisma generation layers.
+- **Tests and verification results.** Compose configuration and diff checks passed. All four images built. Compose reported all six services healthy. Host API liveness and dashboard HTTP 200 passed.
+- **Pending work and exact next step.** Local stack is running. Resume the existing Phase 2 live acceptance plan when the non-production prerequisites are available.

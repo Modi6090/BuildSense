@@ -32,3 +32,31 @@ Repository access is checked against the selected account's authenticated GitHub
 ## Verify without GitHub credentials
 
 Run `pnpm test` for the synthetic GitHub responses and security tests. To also test PostgreSQL state consumption and the repository lifecycle, apply the migrations to a disposable PostgreSQL database and set `DEVOPSAI_OAUTH_TEST_DATABASE_URL` and `DEVOPSAI_REPOSITORY_TEST_DATABASE_URL` to its connection before running `pnpm --filter @devopsai/api test`.
+
+## Configure a repository webhook
+
+1. Use an authorized non-production repository. Connect it in DevOpsAI and retain the connection UUID returned by the API.
+2. Generate an independent 32-byte master key with `openssl rand -hex 32` and store it as `GITHUB_WEBHOOK_MASTER_KEY` on the API server. All API replicas need the same key.
+3. In a private administrative environment, use the application derivation helper `webhookSigningSecret` from `apps/api/src/github-webhook.ts`. Pass the decoded master key and connection UUID. Give GitHub only the derived hex secret, through its webhook settings. Treat it as sensitive and keep it out of logs, shell history and Git.
+4. Under the repository's webhook settings, configure the payload URL `https://<public-host>/api/webhooks/github?connectionId=<connection-uuid>`, content type `application/json`, SSL verification, and workflow run events. Forward the request without modifying its body. The signing key is separate from the OAuth credentials.
+5. Verify the signed ping, trigger an authorized workflow, and check delivery and processing. Redeliver a prior delivery and check that no additional logical event is created.
+
+A repository owner with webhook management rights configures the hook manually. Replacing the master key requires reprovisioning every derived repository webhook secret.
+
+An operator can derive the secret into a private file from an ignored deployment environment file. Substitute the DevOpsAI connection UUID and run from the repository root.
+
+```sh
+webhook_secret_dir=$(mktemp -d)
+CONNECTION_ID='<connection-uuid>' WEBHOOK_SECRET_PATH="$webhook_secret_dir/secret" \
+  node --env-file=.env --input-type=module -e '
+    import { writeFileSync } from "node:fs";
+    import { webhookSigningSecret } from "./apps/api/src/github-webhook.ts";
+    const key = process.env.GITHUB_WEBHOOK_MASTER_KEY ?? "";
+    const id = process.env.CONNECTION_ID ?? "";
+    if (!/^[a-f0-9]{64}$/i.test(key) || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) process.exit(1);
+    const secret = webhookSigningSecret(Buffer.from(key, "hex"), id);
+    writeFileSync(process.env.WEBHOOK_SECRET_PATH, secret, { mode: 0o600, flag: "wx" });
+  '
+```
+
+Copy the secret from the private file into GitHub's webhook settings, then remove the temporary file and directory. Use the GitHub delivery interface to redeliver a failed request after restoring service. GitHub does not automatically redeliver failed webhook deliveries. See the [GitHub webhook verification guide](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries) and [delivery handling guide](https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries).

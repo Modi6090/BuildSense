@@ -13,3 +13,17 @@
 | `DEVOPSAI_OAUTH_TEST_DATABASE_URL`, `DEVOPSAI_REPOSITORY_TEST_DATABASE_URL` | Enable integration cases against a disposable migrated PostgreSQL database. |
 
 See [TypeScript config](../../packages/config/src/env.ts), [Python settings](../../apps/ai-engine/app/settings.py), and [OAuth setup](../GITHUB_OAUTH.md). Use ignored environment files or a secret store. Record variable names and redacted symptoms in documentation.
+
+## Phase 2 webhook and dispatch configuration
+
+| Variable | Scope |
+| --- | --- |
+| `GITHUB_WEBHOOK_MASTER_KEY` | API only. Optional 32-byte hex key to enable webhook intake. Requires `DATABASE_URL`. |
+| `WORKFLOW_QUEUE_ENABLED` | Worker only. Set to `true` to enable dispatch and processing. Requires `DATABASE_URL`. The default preserves Redis-only health mode. |
+| `WORKFLOW_QUEUE_ATTEMPTS` | Worker retry limit, default 5, range 1–10. |
+| `WORKFLOW_QUEUE_BACKOFF_MS` | Exponential backoff seed, default 1000 ms. |
+| `WORKFLOW_DISPATCH_INTERVAL_MS` | Dispatcher polling interval, default 2000 ms. |
+| `DEVOPSAI_WEBHOOK_TEST_DATABASE_URL` | Migrated disposable PostgreSQL for webhook tests. |
+| `DEVOPSAI_QUEUE_TEST_DATABASE_URL`, `DEVOPSAI_QUEUE_TEST_REDIS_URL` | Disposable PostgreSQL and dedicated Redis for pipeline tests. |
+
+Enable the API and worker settings together when operating the full pipeline. See [webhook setup](../GITHUB_OAUTH.md#configure-a-repository-webhook) and [worker design](../01-architecture/QUEUE-AND-WORKER.md).

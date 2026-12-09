@@ -9,5 +9,6 @@ Use the [timeline](../08-project-memory/PROJECT-TIMELINE.md) for chronology and 
 | [SES-003](sessions/SES-003-GITHUB-FOUNDATION.md) | Tenant persistence and OAuth |
 | [SES-004](sessions/SES-004-REPOSITORY-MANAGEMENT.md) | Repository lifecycle verification |
 | [SES-005](sessions/SES-005-DOCUMENTATION.md) | Repository evidence audit and handbook setup |
+| [SES-006](sessions/SES-006-PHASE-2-ACCEPTANCE.md) | Webhook intake, durable dispatch and Phase 2 acceptance |
 
 Use the [session template](../templates/SESSION-TEMPLATE.md) after significant implementation or investigations. Record each durable finding once and link to it from the session.

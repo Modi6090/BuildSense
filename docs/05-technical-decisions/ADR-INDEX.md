@@ -9,6 +9,7 @@
 | [ADR-005](ADR-005-TENANT-PERSISTENCE.md) | Enforce tenant consistency and integration identities in SQL | Accepted, documented |
 | [ADR-006](ADR-006-TRUSTED-GATEWAY.md) | Authorize organization at the gateway and bind OAuth state | Accepted, documented |
 | [ADR-007](ADR-007-REPOSITORY-CONNECTIONS.md) | Check explicit GitHub access before connecting | Accepted implementation in the feature working tree |
+| [ADR-008](ADR-008-GITHUB-INGESTION-OUTBOX.md) | Scoped webhook signatures and durable receipt outbox | Accepted implementation |
 
 The date identifies the commit or working-tree evidence. Original decision dates and alternative evaluations are recorded only where available. Use the [ADR template](../templates/ADR-TEMPLATE.md) for future decisions.
 

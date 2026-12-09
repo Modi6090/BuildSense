@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node src/index.ts"
+    "start": "node src/index.ts",
+    "test": "node --test src/*.test.ts"
   },
   "dependencies": {
     "@devopsai/config": "workspace:*",
+    "@devopsai/database": "workspace:*",
     "bullmq": "^5.0.0",
     "ioredis": "^5.0.0"
   }

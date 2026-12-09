@@ -77,34 +77,44 @@ model Repository {
 }
 
 model WebhookEvent {
-  id             String     @id @default(uuid()) @db.Uuid
-  organizationId String     @map("organization_id") @db.Uuid
-  repositoryId   String     @map("repository_id") @db.Uuid
-  deliveryId     String     @unique @map("delivery_id") @db.Uuid
-  eventType      String     @map("event_type")
-  action         String?
-  payload        Json
-  receivedAt     DateTime   @default(now()) @map("received_at")
-  dispatchedAt   DateTime?  @map("dispatched_at")
-  repository     Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
+  id                  String     @id @default(uuid()) @db.Uuid
+  organizationId      String     @map("organization_id") @db.Uuid
+  repositoryId        String     @map("repository_id") @db.Uuid
+  deliveryId          String     @unique @map("delivery_id") @db.Uuid
+  eventType           String     @map("event_type")
+  action              String?
+  payload             Json
+  receivedAt          DateTime   @default(now()) @map("received_at")
+  dispatchedAt        DateTime?  @map("dispatched_at")
+  dispatchAvailableAt DateTime?  @map("dispatch_available_at")
+  processedAt         DateTime?  @map("processed_at")
+  failedAt            DateTime?  @map("failed_at")
+  failureCode         String?    @map("failure_code")
+  repository          Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
 
   @@index([organizationId, repositoryId, receivedAt])
   @@index([dispatchedAt, receivedAt])
+  @@index([dispatchAvailableAt, receivedAt])
   @@map("webhook_events")
 }
 
 model WorkflowRun {
-  id             String     @id @default(uuid()) @db.Uuid
-  organizationId String     @map("organization_id") @db.Uuid
-  repositoryId   String     @map("repository_id") @db.Uuid
-  githubRunId    BigInt     @map("github_run_id")
-  runAttempt     Int        @map("run_attempt")
-  status         String
-  conclusion     String?
-  headSha        String     @map("head_sha")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
-  repository     Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
+  id              String     @id @default(uuid()) @db.Uuid
+  organizationId  String     @map("organization_id") @db.Uuid
+  repositoryId    String     @map("repository_id") @db.Uuid
+  githubRunId     BigInt     @map("github_run_id")
+  runAttempt      Int        @map("run_attempt")
+  status          String
+  conclusion      String?
+  headSha         String     @map("head_sha")
+  workflowName    String?    @map("workflow_name")
+  branch          String?
+  url             String?
+  githubCreatedAt DateTime?  @map("github_created_at")
+  githubUpdatedAt DateTime?  @map("github_updated_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+  repository      Repository @relation(fields: [organizationId, repositoryId], references: [organizationId, id], onDelete: Restrict)
 
   @@unique([organizationId, repositoryId, githubRunId, runAttempt])
   @@index([organizationId, repositoryId, createdAt])

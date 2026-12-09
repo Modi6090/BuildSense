@@ -54,3 +54,19 @@ python3 -m venv .venv
 ```
 
 See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [task checkpoint](TASK_STATE.md).
+
+## Run Phase 2 event ingestion locally
+
+Configure the [GitHub integration](docs/GITHUB_OAUTH.md), set a Compose-network `DATABASE_URL` in the root `.env`, and set `WORKFLOW_QUEUE_ENABLED=true`. Keep the host migration URL in the database workspace environment. Use the same Compose files for startup and health checks.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm db:generate
+docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml up -d --wait postgres redis
+pnpm --filter @devopsai/database exec prisma migrate deploy
+docker compose -f compose.yaml -f infrastructure/docker/host.compose.yaml --profile app up --build --wait
+curl --fail http://127.0.0.1:4000/health
+docker compose exec -T worker node -e "fetch('http://127.0.0.1:4001/health').then(r => { if (!r.ok) process.exit(1); return r.text() }).then(console.log)"
+```
+
+For a host-run worker, configure a loopback database URL and run `REDIS_URL=redis://127.0.0.1:6379 node --env-file=.env apps/worker/src/index.ts`. Keep the Compose and host-run application processes on separate ports if running both. See the [queue and worker guide](docs/01-architecture/QUEUE-AND-WORKER.md) and [QA report](docs/PHASE_2_QA_REPORT.md) for verification and known limits.

@@ -1,6 +1,6 @@
 # System architecture
 
-The application is divided into four deployable services. The dashboard renders the landing page. Express handles health and the opt-in GitHub integration. PostgreSQL maintains durable tenant data. The BullMQ service connects to Redis for queue health, and FastAPI exposes a Python service boundary.
+The application is divided into four deployable services. The dashboard renders the landing page. Express handles health and the opt-in GitHub integration. PostgreSQL maintains durable tenant data. The BullMQ service connects to Redis and processes durable pending workflow events when enabled. FastAPI exposes a Python service boundary.
 
 The GitHub integration uses a private API upstream behind an external, membership-aware gateway. OAuth redirects and callback state bridge a browser session and the tenant. Repository calls are made server-side with the selected tenant account credential, and connection state is stored in PostgreSQL.
 
@@ -12,4 +12,4 @@ The GitHub integration uses a private API upstream behind an external, membershi
 | Process and network boundaries | [Infrastructure architecture](INFRASTRUCTURE-ARCHITECTURE.md) |
 | Flows | [Architecture diagrams](ARCHITECTURE-DIAGRAMS.md) |
 
-The planned GitHub event → durable receipt → Redis job → analysis path is described in the [Phase 2](../02-development-phases/PHASE-02-GITHUB-INTEGRATION.md) and [Phase 3](../02-development-phases/PHASE-03-CI-CD-ANALYSIS.md) reports.
+The current delivery path runs from GitHub to the [verified webhook intake](WEBHOOK-ARCHITECTURE.md), PostgreSQL receipt, [BullMQ dispatcher and worker](QUEUE-AND-WORKER.md), and persisted workflow state. Analysis remains planned for [Phase 3](../02-development-phases/PHASE-03-CI-CD-ANALYSIS.md).

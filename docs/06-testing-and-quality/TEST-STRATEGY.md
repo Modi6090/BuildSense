@@ -16,3 +16,22 @@ node --test --test-isolation=none packages/config/src/env.test.ts apps/api/src/*
 ```
 
 Set `DEVOPSAI_OAUTH_TEST_DATABASE_URL` and `DEVOPSAI_REPOSITORY_TEST_DATABASE_URL` to a migrated disposable database before invoking tests if PostgreSQL coverage is required. Without them, those cases skip. See [database setup](../07-infrastructure-and-deployment/DATABASE-SETUP.md). Run Python tests in the [development environment](../07-infrastructure-and-deployment/DEVELOPMENT-ENVIRONMENT.md). Record outcomes in [test results](TEST-RESULTS.md).
+
+## Full Phase 2 regression
+
+Use a migrated disposable PostgreSQL and an isolated Redis database. Set all fixture URLs before running the workspace suite.
+
+```sh
+export DEVOPSAI_OAUTH_TEST_DATABASE_URL="$PHASE2_TEST_POSTGRES_URL"
+export DEVOPSAI_REPOSITORY_TEST_DATABASE_URL="$PHASE2_TEST_POSTGRES_URL"
+export DEVOPSAI_WEBHOOK_TEST_DATABASE_URL="$PHASE2_TEST_POSTGRES_URL"
+export DEVOPSAI_QUEUE_TEST_DATABASE_URL="$PHASE2_TEST_POSTGRES_URL"
+export DEVOPSAI_QUEUE_TEST_REDIS_URL="$PHASE2_TEST_REDIS_URL"
+DATABASE_URL="$PHASE2_TEST_POSTGRES_URL" pnpm --filter @devopsai/database exec prisma migrate deploy
+pnpm db:generate
+pnpm test
+pnpm typecheck
+docker compose --env-file .env.example --profile app config --quiet
+```
+
+Set `PHASE2_TEST_POSTGRES_URL` and `PHASE2_TEST_REDIS_URL` to fixture endpoints beforehand. Give repeated integration runs separate Redis databases or fresh instances. BullMQ keeps a queue-wide stalled-check timer even after a process exits. Running without test URLs skips database-dependent tests. The CI definition runs the opt-in suite after smoke-stack migrations.

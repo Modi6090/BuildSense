@@ -11,3 +11,5 @@
 | 2026-12-08 | Repository-native engineering handbook and maintenance policy created | [SES-005](../04-engineering-journal/sessions/SES-005-DOCUMENTATION.md). |
 
 Git commit dates are distinct from dates encoded in migration filenames.
+
+On 2026-12-09, Milestones 4 and 5 added webhook delivery and durable processing. Milestone 6 reconciled the baseline report with current local data-path verification and the remaining live acceptance gate. See [SES-006](../04-engineering-journal/sessions/SES-006-PHASE-2-ACCEPTANCE.md).

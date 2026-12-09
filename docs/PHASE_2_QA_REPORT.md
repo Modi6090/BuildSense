@@ -1,5 +1,39 @@
 # DevOpsAI Phase 2 QA report
 
+## Current Phase 2 verification
+
+**Scope:** 2026-12-09, `feature/phase-2-github-integration` working tree over `7051930`. `main` remains at `0ba1488`. Local delivery tests used synthetic GitHub payloads, disposable PostgreSQL 17 and Redis 7, and real application code. OAuth and repository API tests mocked GitHub.
+
+| Stage or condition | Result | Observed evidence |
+| --- | --- | --- |
+| Workspace regression and independent rerun | PASS | 25 Node cases passed in each run with zero skips. Repeated queue tests used separate Redis logical databases. A final targeted run passed eight worker cases on the final source. |
+| OAuth, repository permissions and upstream errors | PASS | Atomic OAuth state, tenant access, repository lifecycle, revoked authorization and provider rate limits passed using mocks and real database fixtures. |
+| Raw webhook verification and input validation | PASS | Missing, malformed, incorrect and modified signatures, invalid JSON and headers, unsupported events, unknown/disconnected connections and cross-tenant attempts exercised. Rejected events produced no receipt or run. |
+| Delivery idempotency and persistence | PASS | Five concurrent requests produced one 202, four duplicate acknowledgments and one receipt. A later replay produced no second event. An older workflow snapshot preserved the completed run. |
+| PostgreSQL unavailable | PASS | A closed PostgreSQL endpoint produced a sanitized 503 with no persisted event. The same delivery succeeded against the restored fixture path. |
+| Outbox and deterministic publication | PASS | Pending state was created in the intake transaction. Client-side Redis connection loss preserved pending work. Expiring a stale lease allowed a second dispatcher to resume. An already published job was reused, and a lost pending job was rebuilt under the same ID. |
+| Job lifecycle | PASS | Successful processing, distinct durable terminal outcomes, bounded attempts and exponential backoff passed. A transient failure recovered after one retry. A persistent failure reached the configured three attempts and was recorded in PostgreSQL. The consumer also rebuilt an intentionally removed fixture run projection. |
+| Worker crash and SIGTERM | PASS | A killed worker's active job was reclaimed by BullMQ. The production worker drained an active receipt after SIGTERM with the outcome persisted before exit. |
+| Prisma | PASS | Client generation, schema validation, and deployment of all six migrations. Live schema comparison reported zero drift. |
+| Migration upgrade | PASS | The outbox migration retained both seeded historical receipts and scheduled only the eligible normalized workflow receipt. |
+| TypeScript and Compose | PASS | Strict workspace type checks and Compose configuration for both the default and host override passed. |
+| Dashboard production build | PASS | Next.js 15.5.28 compiled and prerendered the dashboard. |
+| Python | PASS | Both FastAPI tests passed in a temporary environment with pinned requirements. |
+| Dependency security | FAIL at high threshold | The initial audit's critical Next.js advisory and high Zod advisory were remediated with Next.js `15.5.28` and Zod `4.6.6`. A fresh production npm audit reported zero critical, five high and five moderate advisories. Remaining high advisories involve Effect, PostCSS and deepmerge-ts. |
+| Live GitHub authorization, delivery and redelivery | BLOCKED | No configured non-production OAuth App credentials or webhook master key were found. A designated repository, membership-aware gateway and public HTTPS route are required. No live GitHub action was triggered. |
+
+### Operational limits and release decision
+
+- Redis execution is at least once. PostgreSQL uniqueness and row locks protect the logical delivery and workflow projection. Recovering from a lost Redis job can restart its BullMQ attempt budget.
+- A claimed receipt may wait up to the 30-second lease before the dispatcher retries it. Worker crashes use BullMQ stalled detection. Failed Redis jobs remain available for operator review. This phase has no operator replay endpoint for an event that reached a terminal failure.
+- A repository rename requires current connection metadata to match the signed full name. Master-key rotation requires replacement of the derived signing secrets at GitHub.
+- Redeliver provider deliveries that received a storage error after restoring service. The local tests verify the retry path by submitting the same delivery UUID.
+- Local integration passed. Live acceptance and dependency-risk disposition are still open. Hold Phase 3 and obtain authorization after acceptance.
+
+See the [test commands](06-testing-and-quality/TEST-STRATEGY.md#full-phase-2-regression), [webhook setup](GITHUB_OAUTH.md#configure-a-repository-webhook), and [worker architecture](01-architecture/QUEUE-AND-WORKER.md). Dependency references: [Next.js advisory](https://github.com/advisories/GHSA-2464-fhr4-w9xw) and [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+
+## Historical baseline audit on main
+
 **Overall status: FAIL. Phase 3 should wait.**
 
 **Audit scope:** Local `main` at `0ba1488`, including the untracked `.github/workflows/devopsai-test.yml` fixture. The locally available `origin/main` ref points to the same commit. No remote fetch was used to establish the audit scope. Phase 2 implementation may exist in a different checkout. Application code and the workflow fixture were left intact.

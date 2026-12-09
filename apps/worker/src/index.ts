@@ -1,16 +1,62 @@
 import { createServer } from "node:http";
-import { Queue } from "bullmq";
+import { setTimeout as delay } from "node:timers/promises";
+import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
-import { workerEnv } from "@devopsai/config";
+import { workerEnv, workflowQueueEnv } from "@devopsai/config";
+import { PrismaClient } from "@devopsai/database";
+import { dispatchWorkflowEvents, processWorkflowEvent, workflowQueueName } from "./workflow-queue.ts";
+import type { WorkflowJob } from "./workflow-queue.ts";
 
-const log = (event: string) => console.info(JSON.stringify({ service: "worker", event }));
+function log(event: string, fields?: Record<string, string | number>) {
+  console.info(JSON.stringify({ service: "worker", event, ...fields }));
+}
 
 async function start() {
   const { REDIS_URL, WORKER_HOST, WORKER_PORT } = workerEnv();
-  const redis = new Redis(REDIS_URL, { connectTimeout: 5000, commandTimeout: 2000 });
+  const config = workflowQueueEnv();
+  const db = config && new PrismaClient({ datasourceUrl: config.DATABASE_URL });
+  const redis = new Redis(REDIS_URL, {
+    connectTimeout: 5000, commandTimeout: 2000, maxRetriesPerRequest: 1, enableOfflineQueue: false,
+  });
   redis.on("error", () => log("redis_connection_error"));
-  const queue = new Queue("pipeline-analysis", { connection: redis });
-  queue.on("error", () => log("redis_error"));
+  const queue = new Queue<WorkflowJob, void, string>(workflowQueueName, { connection: redis });
+  queue.on("error", () => log("queue_error"));
+  const consumerRedis = db && redis.duplicate({
+    maxRetriesPerRequest: null, enableOfflineQueue: true, commandTimeout: undefined,
+  });
+  consumerRedis?.on("error", () => log("consumer_redis_error"));
+  const worker = db && consumerRedis && new Worker<WorkflowJob, void, string>(
+    workflowQueueName, (job) => processWorkflowEvent(db, job),
+    { connection: consumerRedis, maxStalledCount: 1 },
+  );
+  worker?.on("error", () => log("worker_error"));
+  worker?.on("completed", (job) => log("workflow_job_completed", { jobId: job.id ?? "unknown" }));
+  worker?.on("failed", (job) => log("workflow_job_failed", { attemptsMade: job?.attemptsMade ?? 0 }));
+  worker?.on("stalled", () => log("workflow_job_stalled"));
+
+  const stopping = new AbortController();
+  let lastDispatchCheck = 0;
+  const dispatch = async () => {
+    if (!db || !config) return;
+    let healthy = true;
+    while (!stopping.signal.aborted) {
+      try {
+        if (redis.status !== "ready") throw new Error();
+        await dispatchWorkflowEvents(db, queue, {
+          attempts: config.WORKFLOW_QUEUE_ATTEMPTS, backoffMs: config.WORKFLOW_QUEUE_BACKOFF_MS,
+        }, log);
+        lastDispatchCheck = Date.now();
+        if (!healthy) log("workflow_dispatch_recovered");
+        healthy = true;
+      } catch {
+        lastDispatchCheck = 0;
+        if (healthy) log("workflow_dispatch_unavailable");
+        healthy = false;
+      }
+      await delay(config.WORKFLOW_DISPATCH_INTERVAL_MS, undefined, { signal: stopping.signal }).catch(() => {});
+    }
+  };
+  const dispatching = dispatch();
 
   const server = createServer(async (request, response) => {
     if (request.method !== "GET" || request.url !== "/health") {
@@ -18,7 +64,9 @@ async function start() {
       return;
     }
     try {
-      if (redis.status !== "ready") {
+      if (stopping.signal.aborted || redis.status !== "ready" ||
+          (config && (!worker?.isRunning() || consumerRedis?.status !== "ready" ||
+            Date.now() - lastDispatchCheck > Math.max(10_000, config.WORKFLOW_DISPATCH_INTERVAL_MS * 3)))) {
         response.writeHead(503).end();
         return;
       }
@@ -31,14 +79,20 @@ async function start() {
   });
 
   const shutdown = async () => {
+    if (stopping.signal.aborted) return;
+    stopping.abort();
     server.close();
     server.closeAllConnections();
-    redis.disconnect();
     try {
+      await Promise.all([dispatching, worker?.close()]);
       await queue.close();
     } catch {
       log("shutdown_error");
       process.exitCode = 1;
+    } finally {
+      consumerRedis?.disconnect();
+      redis.disconnect();
+      await db?.$disconnect().catch(() => { process.exitCode = 1; });
     }
   };
   server.on("error", () => {
@@ -52,7 +106,7 @@ async function start() {
   server.listen(WORKER_PORT, WORKER_HOST);
 }
 
-start().catch((error: Error) => {
-  console.error(JSON.stringify({ service: "worker", event: "startup_error", message: error.message }));
+start().catch(() => {
+  console.error(JSON.stringify({ service: "worker", event: "startup_error" }));
   process.exitCode = 1;
 });

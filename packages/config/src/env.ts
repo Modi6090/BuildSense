@@ -56,3 +56,29 @@ export function githubOAuthEnv(env = process.env) {
     ? { ...env, GITHUB_OAUTH_PRIVATE_REPOSITORIES: undefined }
     : env);
 }
+
+const githubWebhookSchema = z.object({
+  GITHUB_WEBHOOK_MASTER_KEY: key,
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
+});
+
+export function githubWebhookEnv(env = process.env) {
+  if (!env.GITHUB_WEBHOOK_MASTER_KEY) return undefined;
+  return parseEnv(githubWebhookSchema, env);
+}
+
+const queueInteger = (max: number, fallback: number) =>
+  z.string().regex(/^\d{1,6}$/).transform(Number).pipe(z.number().int().min(1).max(max)).default(fallback);
+
+const workflowQueueSchema = z.object({
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
+  WORKFLOW_QUEUE_ATTEMPTS: queueInteger(10, 5),
+  WORKFLOW_QUEUE_BACKOFF_MS: queueInteger(60_000, 1_000),
+  WORKFLOW_DISPATCH_INTERVAL_MS: queueInteger(60_000, 2_000),
+});
+
+export function workflowQueueEnv(env = process.env) {
+  if (!env.WORKFLOW_QUEUE_ENABLED || env.WORKFLOW_QUEUE_ENABLED === "false") return undefined;
+  if (env.WORKFLOW_QUEUE_ENABLED !== "true") throw new Error("Invalid environment variables: WORKFLOW_QUEUE_ENABLED");
+  return parseEnv(workflowQueueSchema, env);
+}

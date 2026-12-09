@@ -15,6 +15,9 @@ Dates and messages below are preserved where available. Severity is a retrospect
 | [BUG-009](bugs/BUG-009-GIT-METADATA.md) | Git metadata access | Readable in the current checkout |
 | [BUG-010](bugs/BUG-010-MANAGED-NETWORK.md) | Managed socket access | Environment-specific workarounds verified |
 | [BUG-011](bugs/BUG-011-PRISMA-P1001.md) | Host database connectivity | Historical target failure unresolved in that environment |
+| [BUG-012](bugs/BUG-012-BULLMQ-QA-TIMER.md) | Redis fixture isolation | Resolved in QA |
+| [BUG-013](bugs/BUG-013-NODE-DEPENDENCY-ADVISORIES.md) | Direct dependency advisories | Critical finding remediated |
+| [BUG-014](bugs/BUG-014-PRISMA-DOCKER-DOWNLOAD.md) | Docker Prisma engine download | Docker build remediation |
 
 No standalone Compose YAML defect or Redis configuration defect is established by the reviewed records. The Redis outage in QA was an intentional [experiment](EXPERIMENTS.md).
 

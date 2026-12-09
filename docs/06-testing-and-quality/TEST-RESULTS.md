@@ -11,3 +11,7 @@
 | Live GitHub OAuth and repository smoke test | Non-production provider and gateway required | **BLOCKED**. No available evidence of live execution. | [Next steps](../08-project-memory/NEXT-STEPS.md) |
 
 The documentation-only session did not rerun Python, container startup, or migrations. Repository URL settings and historical terminal logs are intentionally represented by commands and outcomes without credentials.
+
+## Phase 2 Milestones 4–6
+
+See the [current Phase 2 QA matrix](../PHASE_2_QA_REPORT.md#current-phase-2-verification) for the local full-pipeline results, security audit findings and live-provider blocker. This run supersedes the baseline report for implemented runtime behavior.
