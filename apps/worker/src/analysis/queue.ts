@@ -8,7 +8,7 @@ import { ProviderError } from "./provider.ts";
 import type { AnalysisProvider } from "./provider.ts";
 
 const queueName = "failure-analysis";
-const version = 1;
+const version = 2;
 const active = { disconnectedAt: null };
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 

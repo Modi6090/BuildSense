@@ -20,3 +20,5 @@ Dedicated decisions for the future CI/CD pipeline, AI model, and observability s
 [ADR-010 — Actions monitoring and log storage](ADR-010-MONITORING.md)
 
 [ADR-011 — Local failure analysis](ADR-011-FAILURE-ANALYSIS.md)
+
+[ADR-012 — Analysis retention and log key rotation](ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md)

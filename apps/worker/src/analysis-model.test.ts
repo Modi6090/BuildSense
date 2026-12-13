@@ -59,6 +59,9 @@ test("Ollama adapter bounds responses and handles provider errors", async () => 
   assert.deepEqual(await provider(async (_, init) => {
     const body = JSON.parse(String(init?.body));
     assert.equal(body.stream, false);
+    const modelInput = JSON.parse(body.messages[1].content);
+    assert.equal(modelInput.evidence.step, "pnpm test");
+    assert.deepEqual(Object.keys(modelInput.evidence.lines[0]), ["line", "text"]);
     assert.equal(body.format.additionalProperties, false);
     assert.equal(body.format.properties.evidenceLines.minItems, 1);
     assert.deepEqual(body.format.properties.evidenceLines.items.enum, [1, 2, 3]);
@@ -108,4 +111,34 @@ test("llama.cpp adapter uses structured chat without sharing its key in the requ
     return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(good) } }] });
   });
   assert.deepEqual(await provider.analyze({ evidence: fixture, categoryHint: "test" }), good);
+});
+
+test("literal route evidence yields a contract-aware fix and preserves the 404 fallback", async () => {
+  const rows = [
+    "##[group]Run python3",
+    "def lookup(path):",
+    '  known = {"/readyz": 201}',
+    "  return known.get(path, 404)",
+    'actual = lookup("/ready")',
+    "##[endgroup]",
+    "Traceback (most recent call last):",
+    "AssertionError: expected HTTP 201, got HTTP 404 from GET /ready",
+  ];
+  const fixture = (lines: string[]) => extractEvidence(Buffer.from(lines.join("\n")), false);
+  const result = await analyzeFailure(fixture(rows), { analyze: async () => assert.fail("Evidence is conclusive") });
+  assert.equal(result.status, "completed");
+  assert.match(result.result.rootCause!, /requests \/ready,.*defines \/readyz/);
+  assert.match(result.result.fixes[0].recommendation, /intended route.*from \/ready to \/readyz/);
+  assert.match(result.result.fixes[0].verification, /unknown path returns 404/);
+  assert.deepEqual(result.result.evidence.map(row => row.line), [3, 4, 5, 8]);
+
+  const ambiguous = [...rows];
+  ambiguous[2] = '  known = {"/readyz": 201, "/status": 201}';
+  const inconsistent = [...rows];
+  inconsistent[4] = 'actual = other_lookup("/ready")';
+  for (const lines of [ambiguous, inconsistent]) {
+    await assert.rejects(analyzeFailure(fixture(lines), {
+      analyze: async () => { throw new Error("fall back to provider"); },
+    }), /fall back to provider/);
+  }
 });

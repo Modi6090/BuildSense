@@ -37,3 +37,34 @@ test("redacts keys, auth headers, URLs and recognizable tokens", () => {
   assert(extractEvidence(many, false).lines.length <= 30);
   assert.equal(extractEvidence(Buffer.from("ordinary output"), false).primary, null);
 });
+
+test("evidence includes the failing command preview across a GitHub group boundary", () => {
+  const evidence = extractEvidence(Buffer.from([
+    "##[group]Run python3",
+    "old route fixture",
+    "##[endgroup]",
+    "##[group]Run python3",
+    "def response_for(path):",
+    "    routes = {\"/healthz\": 200}",
+    "    return routes.get(path, 404)",
+    "",
+    "expected = 200",
+    "actual = response_for(\"/health\")",
+    "assert actual == expected",
+    "shell: /usr/bin/bash",
+    "env:",
+    "  CUSTOM_VALUE: must-not-be-sent",
+    "##[endgroup]",
+    "Traceback (most recent call last):",
+    "  File \"<stdin>\", line 7",
+    "AssertionError: expected HTTP 200, got HTTP 404 from GET /health",
+    "##[error]Process completed with exit code 1.",
+  ].join("\n")), false);
+
+  assert.equal(evidence.primary, 18);
+  assert(evidence.lines.some(line => line.line === 6 && line.text.includes("/healthz")));
+  assert(evidence.lines.some(line => line.line === 10 && line.text.includes('"/health"')));
+  assert(evidence.lines.some(line => line.line === 18 && line.text.includes("AssertionError")));
+  assert.doesNotMatch(JSON.stringify(evidence), /old route fixture|must-not-be-sent|shell:/);
+  assert(evidence.lines.length <= 30);
+});

@@ -39,7 +39,10 @@ export function redact(value: string) {
 }
 
 const error = /(?:##\[error\]|::error\b|\berror\b|\bfailed\b|\bfailure\b|exception|traceback|panic:|\b(?:ENOTFOUND|ECONNRESET|ETIMEDOUT|OOMKilled)\b)/i;
+const exception = /\b(?:[A-Za-z.]*Error|[A-Za-z.]*Exception):/;
 const exit = /process completed with exit code|command failed with exit code/i;
+const evidenceLimit = 30;
+const stepPreviewLimit = 12;
 const timestamp = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z\s?/;
 
 export function extractEvidence(raw: Buffer, truncated: boolean): Evidence {
@@ -47,25 +50,60 @@ export function extractEvidence(raw: Buffer, truncated: boolean): Evidence {
   const rows = input.split("\n");
   if (truncated || raw.length > logLimit) rows.pop();
   let step: string | null = null;
+  let stepStart: number | null = null;
+  let inCommandPreview = false;
+  let inRunnerMetadata = false;
   const candidates: { index: number; score: number }[] = [];
   const lines = rows.map((value, index) => {
     const text = value.replace(timestamp, "").trim().slice(0, 320);
     const group = /^##\[group\]Run\s+(.+)/.exec(text);
-    if (group) step = group[1].slice(0, 140);
-    if (/^##\[group\](?:Post|Cleanup)/.test(text)) step = null;
-    if (error.test(text)) candidates.push({ index, score: exit.test(text) ? 1 : /^##\[error\]|^::error/.test(text) ? 3 : 2 });
-    return { line: index + 1, step, text };
+    if (group) {
+      step = group[1].slice(0, 140);
+      stepStart = index;
+      inCommandPreview = true;
+      inRunnerMetadata = false;
+    } else if (/^##\[(?:endgroup|group)\]/.test(text)) {
+      inCommandPreview = false;
+      inRunnerMetadata = false;
+      if (/^##\[group\](?:Post|Cleanup)/.test(text)) {
+        step = null;
+        stepStart = null;
+      }
+    } else if (inCommandPreview && /^(?:shell|env):(?:\s|$)/.test(text)) {
+      inRunnerMetadata = true;
+    }
+
+    const preview = inCommandPreview && !inRunnerMetadata;
+    if (!inRunnerMetadata && (error.test(text) || exception.test(text))) {
+      const score = exit.test(text) ? 1 : /^(?:##\[error\]|::error)/.test(text) ? 4 : exception.test(text) ? 3 : 2;
+      candidates.push({ index, score });
+    }
+    return { evidence: { line: index + 1, step, text }, stepStart, preview, inRunnerMetadata };
   });
   candidates.sort((left, right) => right.score - left.score || right.index - left.index);
   const selected = new Set<number>();
-  for (const { index } of candidates.slice(0, 5)) {
-    for (let i = index - 2; i <= index + 3; i++) {
-      if (lines[i]?.text && (lines[i].step === lines[index].step || i === index)) selected.add(i);
+  const primary = candidates[0]?.index;
+  function addWindow(index: number) {
+    for (let i = index - 2; i <= index + 3 && selected.size < evidenceLimit; i++) {
+      const row = lines[i];
+      if (row?.evidence.text && !row.inRunnerMetadata && row.stepStart === lines[index].stepStart) selected.add(i);
     }
   }
+
+  if (primary !== undefined) {
+    addWindow(primary);
+    const start = lines[primary].stepStart;
+    if (start !== null) {
+      for (let i = start; i < start + stepPreviewLimit && lines[i]?.preview && lines[i].stepStart === start; i++) {
+        if (lines[i].evidence.text) selected.add(i);
+      }
+    }
+    for (const { index } of candidates.slice(1, 5)) addWindow(index);
+  }
+
   return {
-    primary: candidates[0] ? candidates[0].index + 1 : null,
-    lines: [...selected].sort((a, b) => a - b).map(index => lines[index]),
+    primary: primary === undefined ? null : primary + 1,
+    lines: [...selected].sort((a, b) => a - b).map(index => lines[index].evidence),
     truncated: truncated || raw.length > logLimit,
   };
 }

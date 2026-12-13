@@ -74,12 +74,16 @@ test("failure-analysis worker retries, deduplicates and serves tenant-scoped res
         ...seal(Buffer.from(log), key, organizationId, id) } });
     }
     const job = await createJob(4n, run.id, "failure", "##[group]Run pnpm test\nTOKEN=fixture-value\n##[error] AssertionError");
+    await db.failureAnalysis.create({ data: {
+      ...scope, runId: run.id, jobId: job.id, inputDigest: job.digest!, version: 1, status: "completed",
+      availableAt: null, category: "unknown", confidence: 0, completedAt: new Date(),
+    } });
     const invalid = await createJob(5n, run.id, "failure", "##[error] invalid fixture");
     await createJob(6n, run.id, "success", "##[error] unrelated");
     await createJob(7n, successful.id, "failure", "##[error] tolerated failure");
     await Promise.all([scheduleAnalysis(db, pipeline.queue, settings), scheduleAnalysis(db, pipeline.queue, settings)]);
-    assert.equal(await db.failureAnalysis.count({ where: scope }), 2);
-    const row = await db.failureAnalysis.findFirstOrThrow({ where: { ...scope, jobId: job.id } });
+    assert.equal(await db.failureAnalysis.count({ where: { ...scope, version: 2 } }), 2);
+    const row = await db.failureAnalysis.findFirstOrThrow({ where: { ...scope, jobId: job.id, version: 2 } });
     assert.equal(await pipeline.queue.getWaitingCount(), 2);
     await assert.rejects(db.failureAnalysis.create({ data: {
       ...scope, organizationId: otherOrg, runId: run.id, jobId: job.id, inputDigest: row.inputDigest, version: 1,
@@ -108,7 +112,7 @@ test("failure-analysis worker retries, deduplicates and serves tenant-scoped res
     assert.equal(failed.errorCode, "invalid_model_output");
     assert.equal(failed.attempts, 1);
     await scheduleAnalysis(db, pipeline.queue, settings);
-    assert.equal(await db.failureAnalysis.count({ where: scope }), 2);
+    assert.equal(await db.failureAnalysis.count({ where: { ...scope, version: 2 } }), 2);
 
     const address = server.address();
     assert(address && typeof address !== "string");
@@ -119,6 +123,7 @@ test("failure-analysis worker retries, deduplicates and serves tenant-scoped res
     const result = await fetch(url, { headers });
     assert.equal(result.status, 200);
     const body = await result.json();
+    assert.equal(body.version, 2);
     assert.equal(body.category, "test");
     assert.equal(body.jobName, "ci");
     assert.equal(body.result.evidence[0].text, "##[error] AssertionError");

@@ -39,4 +39,18 @@ Deterministic tests use fake provider responses and require no paid requests. In
 
 [Phase 3 live staging run](../04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · [Milestones](../03-milestone-reports/P04-M01-M08-FAILURE-ANALYSIS.md)
 
-VERIFIED final Ollama synthetic smoke with qwen2.5:0.5b. Completed in approximately 57 seconds with category test, confidence 0.6 and cited lines 1–3. It produced no suggested fixes for this fixture. The response passed runtime validation. Real repository analysis with the selected model remains a staging acceptance check.
+VERIFIED final Ollama synthetic smoke with qwen2.5:0.5b. Completed in approximately 57 seconds with category test, confidence 0.6 and cited lines 1–3. It produced no suggested fixes for this fixture. The response passed runtime validation. The live follow-up below covers the prior intentional-exit fixture.
+
+## Live staging follow-up
+
+VERIFIED live failed-job ingestion through local Ollama, persisted analysis and tenant-scoped reads in staging. A separate synthetic assertion produced a grounded test diagnosis. A subsequent fixture is recorded below. See [SES-012](../04-engineering-journal/sessions/SES-012-PHASE-4-STAGING.md) for per-fixture results and cleanup.
+
+## Live assertion fixture
+
+VERIFIED the live GitHub assertion fixture reached the tenant-scoped analysis API with category test and a citation for the HTTP 200 versus 404 assertion. The installed model missed the route mismatch and returned no fixes. The completed follow-up is recorded below. See [SES-013](../04-engineering-journal/sessions/SES-013-PHASE-4-ASSERTION.md) for evidence and scope.
+
+## Retained-run diagnosis and fix
+
+VERIFIED the retained GitHub run diagnosed /health versus /healthz and proposed updating the test URL if /healthz is the intended route while preserving the 404 fallback. Analyzer v2 retains command context and uses a narrow literal route diagnostic. The final result passed through the authorized API and dashboard proxy. The final answer used executable fixture evidence without a model call. See [SES-014](../04-engineering-journal/sessions/SES-014-PHASE-4-ROUTE-DIAGNOSIS.md) for the comparison with local models, the OAuth fallback, and the fixture verification.
+
+VERIFIED 11 focused evidence and model tests, TypeScript, and the final isolated regression with 57 Node tests passed and zero skips. Prisma migrations applied with no drift. An earlier concurrent run observed the existing webhook SIGTERM timeout and a transient BullMQ attempt-count assertion. Both passed in the clean rerun.

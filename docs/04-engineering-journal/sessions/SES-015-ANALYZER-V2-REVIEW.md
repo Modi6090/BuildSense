@@ -1,0 +1,15 @@
+# SES-015 — Analyzer v2 review and rollout defaults
+
+2026-12-13 · Follow-up to the [retained-run verification](SES-014-PHASE-4-ROUTE-DIAGNOSIS.md).
+
+Reviewed analyzer v2, its migration compatibility, provider response and sensitive metadata handling, evidence selection tests, and versioned persistence. The implementation stays additive within the existing Phase 4 schema. The earlier live replay verified a correct diagnosis and fix for the retained fixture using CLI authorization.
+
+VERIFIED the connected app's existing credential received HTTP 401 from the retained GitHub job logs endpoint. The local database, API and dashboard were started for browser reauthorization. The API was temporarily configured to request the previous repo scope. User consent and a replay with the renewed app credential are the remaining checks at this checkpoint. No active database migration was applied.
+
+Selected 30-day encrypted excerpt retention, 90-day analysis retention, 30-day backup retention, and 180-day log key rotation plus incident-triggered rotation. [ADR-012](../../05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) documents the implementation and restore checks required before production.
+
+VERIFIED pnpm typecheck and the isolated 57-test Node regression with zero skips. Prisma applied all migrations and reported no drift. The fixture diagnosis was already verified through the trusted staging API and dashboard proxy using CLI authorization.
+
+## Resume
+
+Once the test organization reconnects, confirm HTTP 302 on the retained job logs endpoint with the app grant. Replay run 49112769047 in an isolated database and check that the result cites the route definition and recommends the contract-aware test URL change. Keep the original active database schema intact.

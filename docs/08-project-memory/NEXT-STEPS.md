@@ -1,6 +1,6 @@
 # Next steps
 
-**2026-12-13** · [SES-011](../04-engineering-journal/sessions/SES-011-FAILURE-ANALYSIS.md) · Phase 4 is implemented. VERIFIED 55 Node tests with zero skips and two Python tests passed. The isolated analysis migration and inverse were checked. Next verify a diagnosis for a live failed run in staging using the selected local model.
+**2026-12-13** · [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md) · Analyzer v2 review and production lifecycle decisions are recorded. The dashboard is ready for GitHub browser consent after the app credential returned HTTP 401. The app-authenticated replay is pending.
 
 ## Earlier checkpoints
 

@@ -31,3 +31,11 @@ On 2026-12-11, the Phase 3 entry audit confirmed the Phase 2 implementation at `
 2026-12-13 · [SES-010](../04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · VERIFIED Phase 3 staging acceptance passed with the connected OAuth app.
 
 2026-12-13 · [SES-011](../04-engineering-journal/sessions/SES-011-FAILURE-ANALYSIS.md) · Phase 4 is implemented. VERIFIED 55 Node tests with zero skips and two Python tests passed. The isolated analysis migration and inverse were checked. Next verify a diagnosis for a live failed run in staging using the selected local model.
+
+2026-12-13 · [SES-012](../04-engineering-journal/sessions/SES-012-PHASE-4-STAGING.md) · VERIFIED live failed-job ingestion through local Ollama, persisted analysis and tenant-scoped reads in staging. A separate synthetic assertion produced a grounded test diagnosis. Next review diagnosis and fix quality on a real job with a substantive error.
+
+2026-12-13 · [SES-013](../04-engineering-journal/sessions/SES-013-PHASE-4-ASSERTION.md) · VERIFIED the live GitHub assertion fixture reached the tenant-scoped analysis API with category test and a citation for the HTTP 200 versus 404 assertion. The installed model missed the route mismatch and returned no fixes. Next replay the same retained run to check full diagnosis and fix quality.
+
+2026-12-13 · [SES-014](../04-engineering-journal/sessions/SES-014-PHASE-4-ROUTE-DIAGNOSIS.md) · VERIFIED the retained GitHub run diagnosed /health versus /healthz and proposed updating the test URL if /healthz is the intended route while preserving the 404 fallback. Analyzer v2 retains command context and uses a narrow literal route diagnostic. The final result passed through the authorized API and dashboard proxy.
+
+2026-12-13 · [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md) · Analyzer v2 review and production lifecycle decisions are recorded. The dashboard is ready for GitHub browser consent after the app credential returned HTTP 401. The app-authenticated replay is pending.

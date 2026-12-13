@@ -1,3 +1,35 @@
+# Analyzer v2 review and GitHub reauthorization · 2026-12-13
+
+Objective — Verify the retained job through the app connection, review and commit analyzer v2, and decide production data lifecycle defaults.
+
+Completed — Code reviewed, TypeScript passed, and all 57 isolated Node tests passed with zero skips. The existing app credential returned HTTP 401. The local dashboard and API are ready for the test organization's browser consent. [ADR-012](docs/05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) records retention and rotation defaults and the production implementation work.
+
+Commands, checks and exact next action — See [SES-015](docs/04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md). After GitHub browser consent, run the app credential probe and replay job 151076123992 through disposable staging. Then implement expiry and versioned key rollover before production.
+
+# Phase 4 retained-run replay · 2026-12-13
+
+Objective and result — VERIFIED the retained GitHub run diagnosed /health versus /healthz and proposed updating the test URL if /healthz is the intended route while preserving the 404 fallback. Analyzer v2 retains command context and uses a narrow literal route diagnostic. The final result passed through the authorized API and dashboard proxy.
+
+Files, commands, errors and verification — See [SES-014](docs/04-engineering-journal/sessions/SES-014-PHASE-4-ROUTE-DIAGNOSIS.md) and [BUG-018](docs/04-engineering-journal/bugs/BUG-018-ANALYSIS-COMMAND-CONTEXT.md) for evidence, model attempts, OAuth fallback, tests and cleanup. No new workflow run or deployment.
+
+Next action — Reauthorize the app before any further app-authenticated staging or rollout, then review the analyzer v2 changes and activation scope. The retained fixture now passes the grounding and advisory fix checks.
+
+# Phase 4 assertion fixture · 2026-12-13
+
+Objective and result — VERIFIED the live GitHub assertion fixture reached the tenant-scoped analysis API with category test and a citation for the HTTP 200 versus 404 assertion. The installed model missed the route mismatch and returned no fixes. Next replay the same retained run to check full diagnosis and fix quality.
+
+Files, commands, errors and verification — Documentation updates only. See [SES-013](docs/04-engineering-journal/sessions/SES-013-PHASE-4-ASSERTION.md) for workflow branch, run and job identity, disposable migration, stage harness and cleanup. The model returned confidence 0.6.
+
+Exact next action — Replay job 151076123992 from run 49112769047 in disposable staging with improved evidence selection or a better-suited local model. Verify that it diagnoses the route mismatch and provides an evidence-backed advisory fix.
+
+# Phase 4 staging verification · 2026-12-13
+
+Objective and result — VERIFIED live failed-job ingestion through local Ollama, persisted analysis and tenant-scoped reads in staging. A separate synthetic assertion produced a grounded test diagnosis. Next review diagnosis and fix quality on a real job with a substantive error.
+
+Files, commands, errors and verification — Documentation updates only. See [SES-012](docs/04-engineering-journal/sessions/SES-012-PHASE-4-STAGING.md) for disposable migration, branch and fixture scope, analysis results, API and cleanup evidence. The live fixture was categorized unknown and had no fixes.
+
+Exact next action — Use an authorized failed run with a concrete diagnostic error in isolated staging and review evidence, diagnosis and candidate fixes before production activation.
+
 # Phase 4 implementation · 2026-12-13
 
 Objective and work completed — M1–M8 implemented on Phase 3 baseline 4194185. The worker analyzes eligible failed jobs using selected redacted evidence, local providers and strict result validation. Results are stored and available through the tenant-authorized monitoring API.

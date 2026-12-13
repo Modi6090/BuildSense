@@ -15,3 +15,5 @@ The existing private-repository OAuth switch requests broad repo access. Never g
 The Phase 4 worker authenticates the log envelope and verifies its digest before analysis. It strips terminal controls and redacts recognizable credentials, private keys, URLs and contact data before selecting evidence. A loopback model gets redacted evidence as untrusted input and has no tools. Responses pass strict shape and evidence-reference validation and remain advisory. Review any suggested command before use. The caller sees only the tenant-scoped result and sanitized provider error categories. Model confidence and redaction are limited by the evidence and recognizable patterns.
 
 [Phase 4 architecture decision](05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md)
+
+The [production retention and key rotation decision](05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) sets expiry periods and a staged key rollover. Enforcement and multi-key support are pending.
