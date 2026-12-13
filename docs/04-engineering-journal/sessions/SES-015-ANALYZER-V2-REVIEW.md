@@ -13,3 +13,11 @@ VERIFIED pnpm typecheck and the isolated 57-test Node regression with zero skips
 ## Resume
 
 Once the test organization reconnects, confirm HTTP 302 on the retained job logs endpoint with the app grant. Replay run 49112769047 in an isolated database and check that the result cites the route definition and recommends the contract-aware test URL change. Keep the original active database schema intact.
+
+## App-authenticated replay passed
+
+VERIFIED on analyzer v2 commit 5392ff0 after browser reconnection. The app's own OAuth credential returned HTTP 302 for job 151076123992 in [retained run 49112769047](https://github.com/Modi6090/aura_ecommerce/actions/runs/49112769047). The replay then used that credential to collect the 2,796-byte untruncated log in disposable PostgreSQL and Redis. The harness verified its digest, disabled the other fixture jobs in staging, and analyzed the retained job.
+
+The result was completed with category test. Lines 33, 34, 37 and 44 supported the /health versus /healthz mismatch. The suggested fix aligned the test URL with the intended route and preserved the HTTP 404 fallback. The trust-boundary check rejected another tenant with HTTP 404. The authorized API and Next.js proxy returned identical results. The harness verified no model call for this literal route diagnosis. No workflow was triggered or modified.
+
+Next implement expiry and staged key rollover from [ADR-012](../../05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) and perform a restore drill before production activation.

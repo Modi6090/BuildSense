@@ -1,4 +1,12 @@
-# Analyzer v2 review and GitHub reauthorization · 2026-12-13
+# App-authenticated Phase 4 replay passed · 2026-12-13
+
+Objective and result — VERIFIED the renewed app credential downloaded the retained GitHub job log. Analyzer v2 commit 5392ff0 reproduced the route diagnosis and fix through disposable staging. Next implement retention and versioned key rotation from ADR-012, then verify backup restoration before production.
+
+Files, commands, errors and verification — Documentation only. The prior HTTP 401 was resolved by browser reauthorization. Verified HTTP 302 using the app credential and the exact analysis response using run 49112769047 and job 151076123992. See [SES-015](docs/04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md#app-authenticated-replay-passed) for staging and tenant isolation checks.
+
+Exact next action — Implement the expiry job and versioned key rollover in [ADR-012](docs/05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) on disposable data. Exercise a backup restore drill before production rollout.
+
+# Earlier analyzer v2 review and GitHub reauthorization · 2026-12-13
 
 Objective — Verify the retained job through the app connection, review and commit analyzer v2, and decide production data lifecycle defaults.
 

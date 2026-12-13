@@ -1,6 +1,6 @@
 # Current status
 
-**2026-12-13** · [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md) · Analyzer v2 review and production lifecycle decisions are recorded. The dashboard is ready for GitHub browser consent after the app credential returned HTTP 401. The app-authenticated replay is pending.
+**2026-12-13** · [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md#app-authenticated-replay-passed) · VERIFIED the renewed app credential downloaded the retained GitHub job log. Analyzer v2 commit 5392ff0 reproduced the route diagnosis and fix through disposable staging. Next implement retention and versioned key rotation from ADR-012, then verify backup restoration before production.
 
 ## Earlier checkpoints
 
