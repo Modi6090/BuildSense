@@ -6,6 +6,8 @@ import type { GitHubOAuthStore } from "./github-oauth-store.ts";
 import { encryptGitHubToken } from "./github-token.ts";
 import { trustedOrganization } from "./gateway-organization.ts";
 
+import type { ResolveOrganization } from "./gateway-organization.ts";
+
 const stateLifetimeMs = 10 * 60 * 1000;
 const opaqueValue = /^[A-Za-z0-9_-]{43}$/;
 const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -31,17 +33,18 @@ async function githubJson(fetcher: typeof fetch, url: string, init: RequestInit)
 }
 
 export function createGitHubOAuthRouter(
-  config: OAuthConfig,
+  config: OAuthConfig & { manageHooks?: boolean },
   store: GitHubOAuthStore,
   fetcher: typeof fetch = fetch,
   clock: () => Date = () => new Date(),
+  resolveOrganization: ResolveOrganization = (request) =>
+    trustedOrganization(request, Buffer.from(config.GITHUB_OAUTH_GATEWAY_KEY, "hex")),
 ) {
   const router = Router();
   const callbackUrl = config.GITHUB_OAUTH_CALLBACK_URL;
   const secure = new URL(callbackUrl).protocol === "https:";
   const cookieName = secure ? "__Host-devopsai-github-oauth" : "devopsai-github-oauth";
   const cookieOptions = { secure, httpOnly: true, sameSite: "lax", path: "/" } as const;
-  const gatewayKey = Buffer.from(config.GITHUB_OAUTH_GATEWAY_KEY, "hex");
   const tokenKey = Buffer.from(config.GITHUB_TOKEN_ENCRYPTION_KEY, "hex");
 
   router.use((request, response, next) => {
@@ -54,7 +57,7 @@ export function createGitHubOAuthRouter(
   });
 
   router.get("/connect", async (request, response) => {
-    const organizationId = trustedOrganization(request, gatewayKey);
+    const organizationId = await resolveOrganization(request);
     if (!organizationId) {
       response.status(403).json({ error: "Organization access required" });
       return;
@@ -78,7 +81,7 @@ export function createGitHubOAuthRouter(
     authorization.search = new URLSearchParams({
       client_id: config.GITHUB_OAUTH_CLIENT_ID,
       redirect_uri: callbackUrl,
-      scope: config.GITHUB_OAUTH_PRIVATE_REPOSITORIES === "true" ? "read:user repo" : "read:user",
+      scope: config.GITHUB_OAUTH_PRIVATE_REPOSITORIES === "true" ? "read:user repo" : config.manageHooks ? "read:user admin:repo_hook" : "read:user",
       state,
       code_challenge: digest(verifier).toString("base64url"),
       code_challenge_method: "S256",

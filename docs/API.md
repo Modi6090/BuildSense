@@ -8,14 +8,14 @@ The worker also exposes an internal GET /health probe. It responds with HTTP 200
 
 | Method and path | Behavior |
 | --- | --- |
-| `GET /api/github/connect` | Requires organization authorization from the trusted gateway. Sets an HTTP-only browser cookie and returns a 302 redirect to GitHub with state and S256 PKCE. Returns 403 for an unauthorized organization or a cross-site launch. |
+| `GET /api/github/connect` | Requires organization authorization through Clerk or the trusted gateway. Sets an HTTP-only browser cookie and returns a 302 redirect to GitHub with state and S256 PKCE. Returns 403 for an unauthorized organization or a cross-site launch. |
 | `GET /api/github/callback` | Requires the original browser cookie and one unexpired state value. Consumes the state atomically before exchanging the code. Returns HTTP 200 with `connected: true` and the DevOpsAI `githubAccountId` after storing the encrypted credential. Returns 400 for invalid state or incomplete consent, 502 for GitHub exchange or identity errors, and a generic 500 for storage failures. |
 
 Neither endpoint returns credentials. The callback derives its organization from the consumed state. Both responses use `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. See the [GitHub OAuth setup guide](GITHUB_OAUTH.md) for the gateway contract and environment configuration.
 
 ## GitHub repositories
 
-The trusted gateway must authenticate the caller and authorize management of GitHub connections for the organization on every request. Its upstream organization header is the sole source of tenant identity.
+Clerk mode requires a verified administrator session for a mapped active organization. POST and DELETE also require the dashboard origin. In legacy gateway mode, the API resolves the tenant from the organization header after verifying the private gateway key. See the [authentication setup](GITHUB_OAUTH.md#use-clerk-for-devopsai-sign-in).
 
 | Method and path | Input and response |
 | --- | --- |
@@ -40,3 +40,27 @@ When more than one account is connected, provide the DevOpsAI `githubAccountId` 
 | 503 | Persistence failed. Delivery was not acknowledged as accepted. |
 
 See [webhook architecture](01-architecture/WEBHOOK-ARCHITECTURE.md).
+
+## Managed repository hooks
+
+All routes require the existing repository organization authorization. See [setup](GITHUB_OAUTH.md#automatic-setup).
+
+- GET `/api/repositories` lists active connections, sync errors, signed ping and latest accepted receipt times.
+- POST `/api/repositories` returns 201 for a saved connection. A partial failure includes webhookError and can be retried without reconnecting.
+- POST `/api/repositories/:id/webhook` with JSON {} creates or repairs the hook and requests a ping. HTTP 204 indicates submission.
+- GET `/api/repositories/:id/delivery` returns the latest recent GitHub workflow attempt or null. POST JSON with its string deliveryId requests redelivery of that failed attempt and returns 202.
+- DELETE `/api/repositories/:id` removes the managed hook before disconnect. HTTP 409 indicates a concurrent operation. Provider failures return sanitized errors.
+
+## Monitoring reads
+
+Use GET under `/api/repositories/:id/monitoring` with the repository connection UUID and existing Clerk organization administrator session or trusted gateway. All run and job path IDs are internal UUIDs. Missing authorization returns 403, invalid parameters 400, and inaccessible or disconnected resources 404. Responses use no-store and GitHub numeric IDs are serialized as decimal strings.
+
+| Suffix | Result |
+| --- | --- |
+| `/status` | Configured enablement, discovery cursor, next due time and error, monitored run count and log state counts. Enablement does not establish worker liveness. |
+| `/runs` | Attempt history ordered by provider creation time, attempt and UUID descending |
+| `/runs/:runId` | One attempt with workflow, trigger, commit, status, conclusion, timestamps and monitoring fields |
+| `/runs/:runId/jobs` | Jobs with timing, outcome and collection metadata ordered by GitHub job ID |
+| `/runs/:runId/jobs/:jobId/log` | Log status, error category, schedule, collection time, prefix length, SHA-256 digest and truncation flag |
+
+Lists accept page starting at 1 and perPage from 1 through 100, default 30. Results contain items, page, perPage and nullable nextPage. No endpoint returns log text, ciphertext, signed locations or OAuth credentials.

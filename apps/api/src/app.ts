@@ -1,8 +1,10 @@
 import express from "express";
-import type { Router } from "express";
+import type { RequestHandler, Router } from "express";
 import type { HealthResponse } from "@devopsai/shared";
 
-export function createApp(githubOAuth?: Router, repositories?: Router, githubWebhooks?: Router) {
+export function createApp(
+  githubOAuth?: Router, repositories?: Router, githubWebhooks?: Router, userAuthentication?: RequestHandler,
+) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -12,6 +14,9 @@ export function createApp(githubOAuth?: Router, repositories?: Router, githubWeb
   });
 
   if (githubWebhooks) app.use("/api", githubWebhooks);
+  if (userAuthentication) {
+    app.use(["/api/github/connect", "/api/github/repositories", "/api/repositories"], userAuthentication);
+  }
   if (repositories) app.use("/api", repositories);
   if (githubOAuth) app.use("/api/github", githubOAuth);
 

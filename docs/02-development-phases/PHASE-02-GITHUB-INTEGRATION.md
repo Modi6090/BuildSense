@@ -22,3 +22,7 @@ The external gateway authorizes the integration launch, and OAuth callback state
 The [earlier Phase 2 acceptance run](../PHASE_2_QA_REPORT.md) failed on `main` at `0ba1488`, where Phase 2 application paths were absent. **VERIFIED** by Git comparison: `6dfe1f5` is a later feature commit containing Milestones 1 and 2 and the committed Actions fixture. Milestone 3 was subsequently included in `7051930`. Webhook and queue results from the baseline audit have no bearing on acceptance of a future implementation.
 
 See [debugging history](../04-engineering-journal/DEBUGGING-LOG.md), [verification scopes](../06-testing-and-quality/TEST-RESULTS.md), and [remaining work](../08-project-memory/NEXT-STEPS.md).
+
+2026-12-13 · [P02-M07 managed webhooks](../03-milestone-reports/P02-M07-MANAGED-HOOKS.md) · VERIFIED locally. Next configure [stable ingress and authorization](../GITHUB_OAUTH.md#automatic-setup) for live acceptance.
+
+2026-12-13 · VERIFIED [live duplicate replay](../PHASE_2_QA_REPORT.md#live-duplicate-delivery-verification--2026-12-13) passed. Next review remaining release criteria.

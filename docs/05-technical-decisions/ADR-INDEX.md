@@ -14,3 +14,7 @@
 The date identifies the commit or working-tree evidence. Original decision dates and alternative evaluations are recorded only where available. Use the [ADR template](../templates/ADR-TEMPLATE.md) for future decisions.
 
 Dedicated decisions for the future CI/CD pipeline, AI model, and observability stack remain open. Existing health and sanitized structured logs are described in the [backend architecture](../01-architecture/BACKEND-ARCHITECTURE.md).
+
+[ADR-009 — Managed repository hooks](ADR-009-MANAGED-HOOKS.md)
+
+[ADR-010 — Actions monitoring and log storage](ADR-010-MONITORING.md)

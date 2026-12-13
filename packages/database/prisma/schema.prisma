@@ -8,10 +8,11 @@ datasource db {
 }
 
 model Organization {
-  id        String   @id @default(uuid()) @db.Uuid
-  slug      String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
+  id                  String   @id @default(uuid()) @db.Uuid
+  slug                String   @unique
+  name                String
+  clerkOrganizationId String?  @unique @map("clerk_organization_id")
+  createdAt           DateTime @default(now()) @map("created_at")
 
   githubAccounts    GitHubAccount[]
   repositories      Repository[]
@@ -63,12 +64,23 @@ model Repository {
   visibility         String?
   defaultBranch      String?        @map("default_branch")
   disconnectedAt     DateTime?      @map("disconnected_at")
+  githubHookId BigInt? @map("github_hook_id")
+  hookError String? @map("hook_error")
+  hookOrigin String? @map("hook_origin")
+  hookKeyVersion String? @map("hook_key_version")
+  hookLease DateTime? @map("hook_lease")
+  hookVerifiedAt DateTime? @map("hook_verified_at")
   createdAt          DateTime       @default(now()) @map("created_at")
   updatedAt          DateTime       @updatedAt @map("updated_at")
   organization       Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   githubAccount      GitHubAccount  @relation(fields: [organizationId, githubAccountId], references: [organizationId, id], onDelete: Restrict)
   webhookEvents      WebhookEvent[]
   workflowRuns       WorkflowRun[]
+  discoverAt DateTime @default(now()) @map("discover_at")
+  discoveryPage Int @default(1) @map("discovery_page")
+  discoveryError String? @map("discovery_error")
+
+  @@index([discoverAt])
 
   @@unique([organizationId, id])
   @@unique([organizationId, githubRepositoryId])
@@ -118,5 +130,42 @@ model WorkflowRun {
 
   @@unique([organizationId, repositoryId, githubRunId, runAttempt])
   @@index([organizationId, repositoryId, createdAt])
+  githubWorkflowId BigInt? @map("github_workflow_id")
+  trigger String?
+  startedAt DateTime? @map("started_at")
+  monitorAt DateTime? @default(now()) @map("monitor_at")
+  monitorError String? @map("monitor_error")
+  jobsPage Int @default(1) @map("jobs_page")
+  jobs WorkflowJob[]
+
+  @@unique([organizationId, repositoryId, id])
+  @@index([monitorAt])
   @@map("workflow_runs")
+}
+
+model WorkflowJob {
+  id String @id @default(uuid()) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  repositoryId String @map("repository_id") @db.Uuid
+  runId String @map("run_id") @db.Uuid
+  githubJobId BigInt @map("github_job_id")
+  name String
+  status String
+  conclusion String?
+  startedAt DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  url String
+  logStatus String @default("waiting") @map("log_status")
+  collectAt DateTime? @map("collect_at")
+  logError String? @map("log_error")
+  collectedAt DateTime? @map("collected_at")
+  logBytes Int? @map("log_bytes")
+  truncated Boolean?
+  digest String?
+  encryptedLog Bytes? @map("encrypted_log")
+  run WorkflowRun @relation(fields: [organizationId,repositoryId,runId], references: [organizationId,repositoryId,id], onDelete: Restrict)
+
+  @@unique([organizationId, repositoryId, runId, githubJobId], map: "workflow_job_identity")
+  @@index([collectAt])
+  @@map("workflow_jobs")
 }

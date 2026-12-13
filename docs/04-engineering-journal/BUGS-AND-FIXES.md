@@ -22,3 +22,7 @@ Dates and messages below are preserved where available. Severity is a retrospect
 No standalone Compose YAML defect or Redis configuration defect is established by the reviewed records. The Redis outage in QA was an intentional [experiment](EXPERIMENTS.md).
 
 Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).
+
+[BUG-015 — Prisma migration permissions in Docker](bugs/BUG-015-PRISMA-READ.md) · Resolved
+
+[BUG-016 — Delivery ID precision](bugs/BUG-016-DELIVERY-ID.md) · Phase 2

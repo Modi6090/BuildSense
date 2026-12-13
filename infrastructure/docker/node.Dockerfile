@@ -23,9 +23,12 @@ RUN --mount=type=cache,target=/root/.cache/prisma \
 COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY packages packages
+# Keep migration history readable by the unprivileged Prisma CLI.
+RUN chmod a+r packages/database/prisma/migrations/*/migration.sql
 USER node
 
 FROM dependencies AS dashboard
+ARG DEVOPSAI_API_ORIGIN=http://api:4000
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/dashboard apps/dashboard
 RUN pnpm run build

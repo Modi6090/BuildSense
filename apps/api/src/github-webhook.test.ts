@@ -77,6 +77,8 @@ test("signed GitHub webhook validates, persists, isolates and deduplicates", { s
   assert.equal((await send({ event: "" })).status, 400);
   assert.equal((await send({ body: "{" })).status, 400);
   assert.deepEqual(await send({ event: "ping", body: "{}" }), { status: 200, body: { ignored: true } });
+  assert.equal((await send({ event: "ping", body: JSON.stringify({ repository: { id: 123 }, hook_id: 7 }) })).status, 200);
+  assert.ok((await db.repository.findUniqueOrThrow({ where: { id: repos[0].id } })).hookVerifiedAt);
   assert.deepEqual(await send({ event: "push" }), { status: 200, body: { ignored: true } });
   assert.equal((await send({ body: JSON.stringify({ ...payload, repository: { ...payload.repository, id: 999 } }) })).status, 404);
   assert.equal((await send({ connection: randomUUID() })).status, 404);

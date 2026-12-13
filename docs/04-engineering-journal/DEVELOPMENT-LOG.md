@@ -12,3 +12,13 @@ Use the [timeline](../08-project-memory/PROJECT-TIMELINE.md) for chronology and 
 | [SES-006](sessions/SES-006-PHASE-2-ACCEPTANCE.md) | Webhook intake, durable dispatch and Phase 2 acceptance |
 
 Use the [session template](../templates/SESSION-TEMPLATE.md) after significant implementation or investigations. Record each durable finding once and link to it from the session.
+
+[SES-007 — Repository webhook automation](sessions/SES-007-HOOKS.md)
+
+2026-12-13 · VERIFIED [live duplicate replay](../PHASE_2_QA_REPORT.md#live-duplicate-delivery-verification--2026-12-13) passed. Next review remaining release criteria.
+
+[SES-008 — Monitoring](sessions/SES-008-MONITORING.md)
+
+2026-12-13 · [SES-009](sessions/SES-009-LIVE-COLLECTION.md) · VERIFIED live staging collection with CLI authorization. App access pending.
+
+2026-12-13 · [SES-010](sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · VERIFIED Phase 3 staging acceptance passed with the connected OAuth app.

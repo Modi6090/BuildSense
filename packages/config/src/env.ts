@@ -58,13 +58,17 @@ export function githubOAuthEnv(env = process.env) {
 }
 
 const githubWebhookSchema = z.object({
+  GITHUB_WEBHOOK_ORIGIN: z.string().refine(value => {
+    const url = URL.parse(value);
+    return url?.protocol === "https:" && (value === url.origin || value === url.origin + "/");
+  }).transform(value => new URL(value).origin).optional(),
   GITHUB_WEBHOOK_MASTER_KEY: key,
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
 });
 
 export function githubWebhookEnv(env = process.env) {
-  if (!env.GITHUB_WEBHOOK_MASTER_KEY) return undefined;
-  return parseEnv(githubWebhookSchema, env);
+  if (!env.GITHUB_WEBHOOK_MASTER_KEY && !env.GITHUB_WEBHOOK_ORIGIN) return undefined;
+  return parseEnv(githubWebhookSchema, { ...env, GITHUB_WEBHOOK_ORIGIN: env.GITHUB_WEBHOOK_ORIGIN || undefined });
 }
 
 const queueInteger = (max: number, fallback: number) =>
@@ -82,3 +86,4 @@ export function workflowQueueEnv(env = process.env) {
   if (env.WORKFLOW_QUEUE_ENABLED !== "true") throw new Error("Invalid environment variables: WORKFLOW_QUEUE_ENABLED");
   return parseEnv(workflowQueueSchema, env);
 }
+export { encryptGitHubToken, decryptGitHubToken } from "./github-token.ts";

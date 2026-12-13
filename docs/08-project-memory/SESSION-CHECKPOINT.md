@@ -1,9 +1,20 @@
 # Session checkpoint
 
-**Checkpoint: SES-006, 2026-12-09.** Phase 2 webhook and queue changes are local to `feature/phase-2-github-integration` over `7051930`. See the [session record](../04-engineering-journal/sessions/SES-006-PHASE-2-ACCEPTANCE.md).
+**2026-12-13** · [SES-010](../04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · Phase 3 staging acceptance passed. VERIFIED the connected OAuth app collected an intentionally failed GitHub Actions job, with encrypted storage and all five metadata reads direct and through Next.js. Next define Phase 4 redaction, evidence selection, retention and key rotation.
 
-## Resume at
+## Earlier checkpoints
 
-1. Run `git status --short --branch` and `git log -3 --oneline`. Preserve the Milestone 4–6 changes.
-2. Read the [current status](CURRENT-STATUS.md), [Phase 2 QA report](../PHASE_2_QA_REPORT.md#current-phase-2-verification), and [next steps](NEXT-STEPS.md).
-3. When the non-production prerequisites are configured, exercise real GitHub delivery and redelivery before recording live acceptance. Hold Phase 3 until the acceptance decision and authorization are recorded.
+**Checkpoint: 2026-12-11.** Phase 2 local exit-gate verification passed on `dd001ac`. See the [Phase 3 entry audit](../PHASE_2_QA_REPORT.md#phase-3-entry-audit) and [Phase 3 checkpoint](../phases/PHASE_3.md).
+
+1. Inspect Git status and preserve existing changes.
+2. Identify the designated non-production OAuth App, gateway, repository and public HTTPS route.
+3. Complete real OAuth, connect the repository, trigger a workflow and redeliver its delivery UUID.
+4. Verify one durable receipt, one logical job and a successful processing outcome. Record the live evidence before beginning Phase 3 technical design and migration planning.
+
+2026-12-13 · [P02-M07 managed webhooks](../03-milestone-reports/P02-M07-MANAGED-HOOKS.md) · VERIFIED locally. Next configure [stable ingress and authorization](../GITHUB_OAUTH.md#automatic-setup) for live acceptance.
+
+2026-12-13 · VERIFIED local deployment and eight migrations. [Next supply ngrok origin](../../TASK_STATE.md).
+
+2026-12-13 · VERIFIED four processed workflow receipts and [delivery lookup repair](../04-engineering-journal/bugs/BUG-016-DELIVERY-ID.md). Live duplicate redelivery remains pending.
+
+2026-12-13 · VERIFIED [live duplicate replay](../PHASE_2_QA_REPORT.md#live-duplicate-delivery-verification--2026-12-13) passed. Next review remaining release criteria.

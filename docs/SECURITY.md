@@ -1,3 +1,11 @@
 # Security
 
 Phase 1 validates service configuration and avoids returning credentials in health responses. Local development bindings are restricted to loopback. Before adding integration endpoints, implement organization-scoped authorization, restricted CORS, and rate limits. Verify GitHub signatures over raw request bytes before processing events. Encrypt credentials at rest and redact build logs before they reach the analysis provider. Treat logs and model output as untrusted and keep recommendations advisory.
+
+## Actions monitoring
+
+Limit monitoring to approved repositories. Enabling it processes all active connections, including historical runs. GitHub OAuth uses the existing authenticated encryption envelope and tenant/account binding. Only the fixed GitHub API receives the token. Metadata requests use manual redirect handling and a 4 MiB response limit. The job log endpoint accepts direct bytes or one HTTPS redirect to productionresults-prefixed Azure Blob accounts or pipelines.actions.githubusercontent.com. Reject user information, nonstandard ports, other hosts and subsequent redirects. Never log signed URLs, raw responses or errors carrying provider data. Use deployment egress controls as additional protection.
+
+Logs are untrusted bytes. Keep an independent random 32-byte ACTIONS_LOG_KEY available to workers and protected separately from database backups. AES-256-GCM uses a random 12-byte nonce, ciphertext and 16-byte tag. Associated data is the UTF-8 JSON array of job-log-v1, organization UUID and job UUID. Store at most 262144 bytes per job. No raw log route or execution path exists. Access to encrypted data and backups needs a retention policy. Losing the key loses access to historical logs. Re-encrypt before changing it. Redact and isolate untrusted content before any Phase 4 model call.
+
+The existing private-repository OAuth switch requests broad repo access. Never grant it implicitly. Evaluate a GitHub App with Actions read permission for a narrower future deployment.

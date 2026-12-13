@@ -37,7 +37,16 @@ export function createGitHubWebhookRouter(db: PrismaClient, key: Buffer) {
     try {
       const payload: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(request.body));
       if (eventType !== "workflow_run") {
-        webhookObject(payload);
+        const body = webhookObject(payload);
+        if (eventType === "ping" && body.repository && body.hook_id) {
+          const repository = webhookObject(body.repository);
+          if (typeof repository.id === "number" && Number.isSafeInteger(repository.id)) {
+            await db.repository.updateMany({
+              where: { id: connectionId, githubRepositoryId: BigInt(repository.id), disconnectedAt: null },
+              data: { hookVerifiedAt: new Date() },
+            });
+          }
+        }
         response.status(200).json({ ignored: true });
         return;
       }

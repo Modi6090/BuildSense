@@ -1,5 +1,22 @@
 # DevOpsAI Phase 2 QA report
 
+## Phase 3 entry audit
+
+**Revision:** `dd001ac` on `feature/phase-2-github-integration`, 2026-12-11. The existing README and task checkpoint edits were present before the audit. Application source matched the commit.
+
+| Gate | Observed result |
+| --- | --- |
+| OAuth and token encryption | **VERIFIED locally.** Mocked GitHub exchange exercised PKCE, browser binding, expiry, tenant scoping and replay. AES-256-GCM tests covered fresh nonces and rejection of wrong keys or altered tags. PostgreSQL tests covered atomic state consumption and tenant-scoped account upserts. |
+| Repository connections | **VERIFIED locally.** PostgreSQL lifecycle tests covered connection, disconnection and history preservation. Mocked provider tests covered pagination, revoked authorization and rate limiting. |
+| Webhook verification and persistence | **VERIFIED locally.** Signed fixtures exercised signature and tenant checks, duplicate and concurrent delivery, durable receipt and run writes, and redelivery after a database outage. |
+| BullMQ dispatch, processing and failures | **VERIFIED locally.** Redis-backed tests exercised durable dispatch, reconciliation, retry exhaustion, lost jobs, stalled-worker recovery and SIGTERM drain. |
+| Regression and schema | **VERIFIED locally.** All 25 Node tests passed with zero failures or skips against disposable PostgreSQL 17 and Redis 7. Both Python tests passed. Workspace tests, TypeScript, the production dashboard build, Prisma validation and generation, and Compose configuration passed. All six migrations applied to the fresh database and the schema diff was empty. |
+| Live provider acceptance | **BLOCKED.** No designated non-production OAuth App configuration, membership-aware gateway, test repository or public HTTPS ingress was available. A real authorization, workflow delivery and redelivery remain unverified. |
+
+The local suite used the CI fixture variables and `node --test --test-isolation=none packages/config/src/env.test.ts apps/api/src/*.test.ts apps/worker/src/*.test.ts`. Additional checks used `pnpm db:validate`, `pnpm db:generate`, `prisma migrate deploy`, `prisma migrate diff --exit-code`, `pnpm typecheck`, `pnpm test`, `NEXT_TELEMETRY_DISABLED=1 pnpm build`, Compose configuration validation, and Python unittest discovery with an isolated environment. The restricted runtime denied Docker socket access and Python dependency lookup. Approved runs isolated the database and queue in temporary containers and installed the Python dependencies in a temporary virtual environment.
+
+**Decision:** Local gate passed. The [live acceptance gate](#operational-limits-and-release-decision) remains open. The [Phase 3 checkpoint](phases/PHASE_3.md) records the resume point. The historical dependency-risk disposition remains open.
+
 ## Current Phase 2 verification
 
 **Scope:** 2026-12-09, `feature/phase-2-github-integration` working tree over `7051930`. `main` remains at `0ba1488`. Local delivery tests used synthetic GitHub payloads, disposable PostgreSQL 17 and Redis 7, and real application code. OAuth and repository API tests mocked GitHub.
@@ -76,3 +93,20 @@ Tests used synthetic webhook data and an ephemeral HMAC key. The isolated Compos
 2. **Critical release blocker.** The audited revision has no GitHub OAuth, repository integration, or webhook ingestion. PostgreSQL lacks the required persistence schema, and there is no application path that creates or processes an analysis job.
 3. **Fixes required.** First identify the branch or commit containing the completed Phase 2 implementation. If this checkout is the intended release, supply the missing OAuth, tenant-scoped repository persistence, HMAC and deduplication, durable queue dispatch, and retry handling. Then rerun the acceptance matrix.
 4. **Phase 3 can safely begin: No.** Require a passing end-to-end run on the intended revision, including live delivery and replay from a non-production GitHub repository.
+
+## Live duplicate delivery verification · 2026-12-13
+
+**VERIFIED PASS** on the deployed working tree based on dd001ac. This supersedes the earlier blocked redelivery result for this test. Using docker compose exec in the worker container, queried Prisma and BullMQ, requested one GitHub REST redelivery of an existing completed workflow_run event and read the matching delivery detail. GitHub accepted the request with 202. The same delivery GUID reached the API via ngrok and received HTTP 200 with duplicate=true.
+
+| Observation | Before | After |
+| --- | --- | --- |
+| Matching receipts | 1 | 1 |
+| Repository receipts / run attempts | 4 / 2 | 4 / 2 |
+| Original job state / attempts | completed / 1 | completed / 1 |
+| BullMQ queue ID counter | 4 | 4 |
+
+Receipt identity, dispatch and processing timestamps and job creation and completion times were unchanged six seconds after replay confirmation. No new workflow was triggered. This verifies a single replay of an already processed event. Concurrent replay and outage scenarios were outside this live check.
+
+## Phase 3 preimplementation gate · 2026-12-13
+
+VERIFIED on dd001ac plus the existing working tree before Phase 3 edits. Both local worktrees and branch refs inspected. No Phase 3 implementation found. OAuth PKCE, tenant-bound AES-256-GCM tokens, persistent repository connections, raw signature checks, receipt uniqueness and processing covered by the CI integration command with eight migrations on disposable PostgreSQL 17 and Redis 7. First run 30/32 with SIGTERM activation timeout and its parent suite failing. Unchanged isolated rerun 32/32, zero skips including retry exhaustion, crash and shutdown. Root cause of initial timeout UNKNOWN. pnpm typecheck and pnpm test passed. System Python lacked FastAPI. Temporary venv with requirements-dev.txt passed 2/2 tests. Prior live delivery and redelivery above close provider gate. Proceed with monitoring design.

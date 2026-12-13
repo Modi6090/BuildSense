@@ -1,4 +1,71 @@
+# Phase 3 staging acceptance passed · 2026-12-13
+
+Phase 3 staging acceptance passed. VERIFIED the connected OAuth app collected an intentionally failed GitHub Actions job, with encrypted storage and all five metadata reads direct and through Next.js. Next define Phase 4 redaction, evidence selection, retention and key rotation.
+
+See [SES-010](docs/04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) for commands, prior HTTP 403, results and cleanup. Repository changes were documentation only. Production activation remains separate.
+
+# Historical browser authorization checkpoint · 2026-12-13
+
+VERIFIED on dd001ac plus working tree. Rechecked the connected test repository with gh api and a read-only Node probe. One successful run, no failure input. App jobs HTTP 200, logs HTTP 403, CLI redirect HTTP 302. Started existing PostgreSQL and ran GITHUB_OAUTH_PRIVATE_REPOSITORIES=true docker compose --profile app up -d --wait --no-build --no-deps api dashboard. Both healthy, dashboard HTTP 200. Temporary API configuration only. No grant observed at last check. No GitHub writes or migration. Temporary staging scripts passed syntax checks only.
+
+Next obtain browser consent via Connect GitHub and approval for a temporary test branch. Recheck app access, collect a real failed job in isolated staging, then restore the API configuration and original stopped services. See [SES-009](docs/04-engineering-journal/sessions/SES-009-LIVE-COLLECTION.md).
+
+# Phase 3 live acceptance · 2026-12-13
+
+VERIFIED live collection and all five metadata reads passed in staging using CLI authorization on a successful job. The connected OAuth app still received HTTP 403 for logs. Next confirm app access and repeat with an approved failing workflow.
+
+Objective, commands, errors, checks and scope recorded in [SES-009](docs/04-engineering-journal/sessions/SES-009-LIVE-COLLECTION.md). Updated the phase, milestone, roadmap and checkpoint documentation only.
+
+# Phase 3 monitoring · 2026-12-13
+
+Objective and work completed — Discovery, attempt-aware job synchronization, protected log excerpts, queues and metadata reads implemented locally. [Files and session](docs/04-engineering-journal/sessions/SES-008-MONITORING.md).
+
+Commands, errors and verification — [QA and live evidence](docs/phases/PHASE_3.md#qa). Phase 2 gate rerun 32/32 after shutdown timeout. Combined Node 45/45, Python 2/2, no drift, production dashboard build and rewrite check passed. Live log request returned 403. No deployment, commit or push.
+
+Pending and exact next step — Confirm Actions log authorization with the designated test account, then follow [staging activation](docs/phases/PHASE_3.md#activation) and verify collected metadata before Phase 4.
+
+# Live duplicate redelivery · 2026-12-13
+
+VERIFIED one GitHub replay returned HTTP 200 and duplicate=true with no new receipt or job. See [QA report](docs/PHASE_2_QA_REPORT.md#live-duplicate-delivery-verification--2026-12-13) for docker compose exec probe and evidence. Documentation only. No errors. Next reconcile remaining Phase 2 release criteria before Phase 3 planning.
+
+# Delivery lookup repair · 2026-12-13
+
+VERIFIED four live workflow receipts dispatched and processed. Fixed ID rounding and stale history. [BUG-016](docs/04-engineering-journal/bugs/BUG-016-DELIVERY-ID.md) records files, commands, errors and verification. Next refresh the dashboard and check delivery, then verify duplicate handling via an authorized redelivery.
+
+# ngrok verification
+
+VERIFIED ngrok config check, restricted systemd-run user tunnel and public synthetic checks. POST management and GET webhook returned 404, unsigned ping 401 and signed fixture ping 200. Added infrastructure/ngrok/webhooks.yml and start.sh, documented in docs/GITHUB_OAUTH.md. Run bash infrastructure/ngrok/start.sh after reboot. Next reauthorize GitHub in the dashboard and verify a real repository ping and workflow.
+
+# Local deployment · 2026-12-13
+
+Objective — Configure ngrok and deploy managed webhooks. VERIFIED private pg_dump archive listed with pg_restore -l, Compose builds, Prisma migrate deploy and status, Compose up --wait and health probes. All eight migrations current. API, dashboard, worker, PostgreSQL and Redis healthy. Dashboard HTTP 200 and API health ok. Fixed Docker SQL permissions in infrastructure/docker/node.Dockerfile after [BUG-015](docs/04-engineering-journal/bugs/BUG-015-PRISMA-READ.md).
+
+VERIFIED follow-up — Set GITHUB_WEBHOOK_ORIGIN in ignored .env, validated Compose and ran docker compose --profile app up -d --wait --no-build api. Confirmed origin in container, API health and five healthy services. Next install and authenticate ngrok locally, restrict ingress to the webhook path, then reauthorize GitHub and verify a signed ping. No agent detected on port 4040.
+
+# Phase 2 webhook automation · 2026-12-13
+
+Objective and completed work — Automated hook provisioning, repair, signed ping status, delivery retry and cleanup. [Files and milestone](docs/03-milestone-reports/P02-M07-MANAGED-HOOKS.md).
+
+Commands, errors and verification — [SES-007](docs/04-engineering-journal/sessions/SES-007-HOOKS.md) records Prisma migration, initial network and type errors, 19 passing API tests, workspace checks and production build.
+
+Pending and exact next step — Configure the stable HTTPS origin using [automatic setup](docs/GITHUB_OAUTH.md#automatic-setup). Live deployment, authorization and delivery remain unverified.
+
 # DevOpsAI Phase 1 checkpoint
+
+## Local Compose database configuration recovery
+
+- **Objective and completed work.** Restored the missing `POSTGRES_PASSWORD` in the ignored `.env` using the credential already configured in the local `DATABASE_URL`. No database password change or database reset was needed.
+- **Files changed.** Local `.env` and this checkpoint.
+- **Error and verification.** Compose initially stopped during interpolation because `POSTGRES_PASSWORD` was absent. `docker compose --profile app config --quiet` and `docker compose --profile app up -d --wait api` succeeded after the repair. Compose reported a healthy API and PostgreSQL, and Prisma ran `SELECT 1` successfully from inside the API container.
+- **Exact next step.** Derive the `aura_ecommerce` repository webhook secret privately, then configure GitHub delivery once an HTTPS endpoint for the webhook exists.
+
+## GitHub repository listing diagnosis
+
+- **Objective and completed work.** Investigated a reported HTTP 502 from the dashboard repository endpoint. VERIFIED that the running API container's GitHub client returned 30 repositories and page 2 from GitHub HTTP 200 using the sole saved account. The unauthenticated dashboard and API routes both returned the expected HTTP 403.
+- **Files changed.** This checkpoint. Application code required no change based on the reproduced results.
+- **Commands and errors.** Used `docker compose ps` and read-only `docker compose exec -T api node` probes. The first probe used an incorrect database module path. The corrected probe succeeded. The reported browser HTTP 502 remains unreproduced.
+- **Verification.** `node --test-isolation=none --test apps/api/src/repositories.test.ts` passed three route tests. The PostgreSQL lifecycle test skipped because no disposable test database URL was supplied.
+- **Pending work and exact next step.** Retry `GET /api/github/repositories` from the signed-in dashboard with the sole account, or provide the full account UUID as `githubAccountId`. Capture the response and timestamp if HTTP 502 recurs so the upstream failure can be correlated with the browser request.
 
 ## pnpm workspace migration
 
@@ -219,3 +286,26 @@ On a machine with package registry access and a usable Docker daemon, run `npm i
 - **Errors encountered.** Reported `ECONNRESET` with underlying `ETIMEDOUT` in Prisma postinstall. The session restart interrupted verification. The resumed build reused the completed dependency and Prisma generation layers.
 - **Tests and verification results.** Compose configuration and diff checks passed. All four images built. Compose reported all six services healthy. Host API liveness and dashboard HTTP 200 passed.
 - **Pending work and exact next step.** Local stack is running. Resume the existing Phase 2 live acceptance plan when the non-production prerequisites are available.
+
+## Root README refresh — 2026-12-11
+
+- **Current objective.** Document the implemented Phase 2 feature branch through `dd001ac` and provide current local setup instructions.
+- **Work completed and files changed.** Updated `README.md` with the implemented GitHub and queue features, repository layout, Compose and host setup, verification commands, and the pending live acceptance gate. Added this checkpoint.
+- **Commands executed.** Reviewed Git status and history, application entry points, environment templates, Compose, CI, and engineering notes. Ran a README link and anchor check, Compose configuration validation with the example environment and host override, and `git diff --check`.
+- **Errors and verification.** The 24 README link targets, documented Compose configuration, and whitespace checks passed. Application tests and live GitHub acceptance were outside this documentation check.
+- **Pending work and exact next step.** When the non-production OAuth App, membership-aware gateway, repository, and HTTPS ingress are available, follow the GitHub setup guide and record a real workflow delivery and redelivery in the Phase 2 QA report.
+
+## Phase 3 entry audit — 2026-12-11
+
+- **Objective and work completed.** Audited the monorepo and Phase 2 implementation at `dd001ac`. Reviewed OAuth, token encryption, repository persistence, webhook validation, Prisma migrations, queue dispatch and recovery, and CI.
+- **Files changed.** Recorded the [Phase 2 exit-gate evidence](docs/PHASE_2_QA_REPORT.md#phase-3-entry-audit) and [Phase 3 status](docs/phases/PHASE_3.md). Application source matches the audited commit.
+- **Commands, errors and verification.** Ran the CI-style Node suite against disposable PostgreSQL and Redis, Prisma validation, generation, deployment and schema diff, workspace type checks and tests, Compose configuration validation, and FastAPI unittest discovery. Docker access and Python package lookup required an approved retry. All 25 Node and two Python tests passed. Six migrations applied with zero schema drift.
+- **Pending work and exact next step.** Configure or identify the non-production GitHub OAuth App, membership-aware gateway, test repository, and public HTTPS ingress. Exercise real OAuth, repository connection, delivery and redelivery, then record the result in the QA report before designing Phase 3.
+
+## Clerk-backed DevOpsAI authentication — 2026-12-11
+
+- **Objective and work completed.** Added optional Clerk dashboard sign-in, organization switching and Express session authorization for GitHub account and repository management. Clerk administrators resolve to an existing tenant through a unique PostgreSQL organization mapping. Same-origin dashboard rewrites carry the GitHub redirect and browser state cookie. The legacy gateway remains available when Clerk is disabled.
+- **Files changed.** Clerk SDK workspace dependencies and lockfile, dashboard account controls and route configuration, API authorization wiring and focused tests, Prisma organization mapping migration, Compose and Docker configuration, GitHub setup guide, README, ADR-006, and project checkpoints.
+- **Commands and verification.** Workspace type checking and production dashboard build passed. The disposable PostgreSQL and Redis run passed all 27 Node tests, with zero failures or skips. All seven migrations deployed with zero schema drift. A production dashboard smoke test with a mock upstream preserved the OAuth redirect, state cookie and callback query. Compose configuration and diff checks passed.
+- **Errors.** Registry DNS and loopback access required approved retries. The Clerk test fixture initially lacked the session token header category expected by the installed SDK. Using a correctly categorized signed fixture resolved it.
+- **Pending work and exact next step.** Configure a Clerk development application, link a Clerk organization to the test tenant, and complete browser sign-in, real GitHub OAuth, repository connection, and one live delivery and redelivery. Record those results in the Phase 2 QA report before resuming Phase 3. The GitHub App migration remains separate.

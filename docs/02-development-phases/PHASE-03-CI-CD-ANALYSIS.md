@@ -1,3 +1,5 @@
+Historical proposal superseded by [Phase 3 monitoring](../phases/PHASE_3.md). AI analysis moved to Phase 4.
+
 # Phase 3 — CI/CD analysis
 
 **Status: planned.** The [roadmap](../ROADMAP.md) establishes failed-run log retrieval and sanitization, provider-independent analysis, and investigation history. The [original PRD](../PRD.md) requires evidence-backed hypotheses and human-applied recommendations.

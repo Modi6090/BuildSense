@@ -51,3 +51,15 @@ flowchart LR
 ```
 
 See the [webhook architecture](WEBHOOK-ARCHITECTURE.md) and [queue design](QUEUE-AND-WORKER.md). Log retrieval and advisory analysis remain planned for [Phase 3](../02-development-phases/PHASE-03-CI-CD-ANALYSIS.md).
+
+## Managed hooks
+
+```mermaid
+flowchart LR
+  Admin --> Dashboard --> API
+  API -->|Hook management via OAuth| GitHub
+  API -->|Lease and hook metadata| PostgreSQL
+  GitHub -->|Signed ping or workflow| HTTPS --> API
+```
+
+[Phase 3 data flow](../ARCHITECTURE.md#phase-3-processing) adds scheduler, Actions reads and encrypted log persistence.

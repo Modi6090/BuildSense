@@ -1,0 +1,7 @@
+tunnel: 00000000-0000-0000-0000-000000000000
+credentials-file: /home/USER/.cloudflared/00000000-0000-0000-0000-000000000000.json
+ingress:
+  - hostname: hooks.example.org
+    path: ^/api/webhooks/github$
+    service: http://127.0.0.1:4000
+  - service: http_status:404

@@ -28,3 +28,15 @@ Use `localhost:5432` with the host override and `postgres:5432` from a container
 Migration `20261208000300_workflow_event_metadata` adds nullable workflow name, branch, URL, and provider creation/update timestamps to existing run attempts. The signed delivery and current attempt projection are persisted in one transaction.
 
 Migration `20261208000400_webhook_outbox` adds the dispatch eligibility, processing outcome and failure fields to the existing event table. It marks compatible undispatched Milestone 4 receipts pending and leaves other historical payloads alone. New receipts get the eligibility timestamp from the webhook transaction. See [queue and worker](01-architecture/QUEUE-AND-WORKER.md).
+
+## Clerk organization mapping
+
+The additive Clerk migration adds the nullable, unique `organizations.clerk_organization_id` field. Existing tenant UUIDs and foreign keys retain their values. Operators link a Clerk organization to an existing tenant using the [Clerk setup guide](GITHUB_OAUTH.md#use-clerk-for-devopsai-sign-in).
+
+The [managed webhook migration](../packages/database/prisma/migrations/20261213000000_webhook_management/migration.sql) adds nullable repository metadata for GitHub hook identity, origin, key fingerprint, signed ping, sync errors and a one-minute operation lease. The signing secret is derived in memory. Existing connections require one explicit setup.
+
+## Phase 3 persistence
+
+[Migration 20261213010000_monitoring](../packages/database/prisma/migrations/20261213010000_monitoring/migration.sql) adds repository discovery progress, run workflow ID, trigger, start time and monitoring progress, plus workflow_jobs. The existing organization/repository/GitHub run ID/attempt constraint preserves reruns. A composite foreign key attaches each job to the correct tenant, repository and run UUID. GitHub job IDs are unique within a run. Indexed discover_at, monitor_at and collect_at support polling.
+
+New and existing runs default to due. A null monitor_at ends polling for a completed attempt. Completed jobs move from waiting to pending, then collected or unavailable. Retryable errors retain a due time. The encrypted prefix sits in encrypted_log on the job, addressed by its UUID. The digest and length describe the stored plaintext prefix. The blob format and access controls are in [security](SECURITY.md). See [deployment](phases/PHASE_3.md#activation) before enabling.

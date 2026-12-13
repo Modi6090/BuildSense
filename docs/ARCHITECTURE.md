@@ -5,3 +5,17 @@ The dashboard renders the product interface and will call the Express REST API. 
 Use pnpm workspaces for TypeScript services and shared packages, with an independent Python environment for FastAPI. Compose defines local infrastructure and development service networking. Only the dashboard and API are published to the host in the full stack.
 
 The dashboard scaffold uses Next.js, TypeScript and Tailwind. Introduce Shadcn UI and Recharts with the product views that first require those components. Phase 1 initializes a BullMQ queue and a Redis readiness probe. A consumer will arrive with the first queued job. Prisma uses an organization table as its migration baseline.
+
+## Phase 3 processing
+
+The existing receipt consumer handles signed snapshots. A separate BullMQ queue reconciles connected repositories, run attempts and log collection using indexed due times in PostgreSQL. An inserted attempt becomes eligible automatically, including attempts inserted by the webhook transaction. The API serves stored metadata without a provider round trip. [Decision and storage trade-offs](05-technical-decisions/ADR-010-MONITORING.md).
+
+```mermaid
+flowchart LR
+  GitHub -->|signed webhook| API -->|receipt and attempt| PostgreSQL
+  PostgreSQL -->|due records| Scheduler --> BullMQ
+  BullMQ --> Worker -->|runs and jobs| GitHub
+  Worker -->|temporary HTTPS link| Storage[GitHub log storage]
+  Worker -->|metadata and encrypted prefix| PostgreSQL
+  Dashboard -->|authenticated reads| API
+```

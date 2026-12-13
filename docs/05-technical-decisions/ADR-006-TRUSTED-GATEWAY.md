@@ -36,3 +36,11 @@ A live provider check requires the external identity and OAuth setup. Mock tests
 ## Related implementation
 
 `6dfe1f5`, [GitHub guide](../GITHUB_OAUTH.md), [P02-M02](../03-milestone-reports/P02-M02-GITHUB-OAUTH.md).
+
+## Clerk-backed authorization
+
+The dashboard can use Clerk for sign-in and organization switching. Express verifies the Clerk session and authorized origin, requires the active organization's administrator role, and looks up the internal tenant through the nullable unique `organizations.clerk_organization_id` column. Provisioning the link is an operator action. Existing rows retain their UUIDs and relationships when the migration runs.
+
+This approach adds managed identity with an optional deployment dependency, while keeping the existing gateway available for other identity systems. The alternatives were building sessions and membership locally or migrating to a self-hosted identity library. Both require more application ownership of session lifecycle and membership data. A GitHub App migration would address repository access for the worker and is independent of the sign-in choice.
+
+The [Clerk setup](../GITHUB_OAUTH.md#use-clerk-for-devopsai-sign-in) documents configuration and callback routing. The callback and webhook continue to use their existing state and signature checks.

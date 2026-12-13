@@ -1,7 +1,11 @@
+import { monitoringRouter } from "./monitoring.ts";
+import { hookManager } from "./hook-manager.ts";
+import type { PrismaClient } from "@devopsai/database";
 import { githubRepositoryId } from "@devopsai/database";
 import { json, Router } from "express";
 import type { ErrorRequestHandler, Request, RequestHandler } from "express";
 import { trustedOrganization, uuid } from "./gateway-organization.ts";
+import type { ResolveOrganization } from "./gateway-organization.ts";
 import { GitHubRepositoryError, listGitHubRepositories } from "./github-repository-client.ts";
 import { decryptGitHubToken } from "./github-token.ts";
 import type { RepositoryStore } from "./repository-store.ts";
@@ -21,16 +25,22 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export function createRepositoryRouter(config: RepositoryConfig, store: RepositoryStore, fetcher = fetch) {
+export function createRepositoryRouter(
+  config: RepositoryConfig,
+  store: RepositoryStore,
+  fetcher = fetch,
+  resolveOrganization: ResolveOrganization = (request) =>
+    trustedOrganization(request, Buffer.from(config.GITHUB_OAUTH_GATEWAY_KEY, "hex")),
+  management?: { db: PrismaClient; origin?: string; key: Buffer },
+) {
   const router = Router();
-  const gatewayKey = Buffer.from(config.GITHUB_OAUTH_GATEWAY_KEY, "hex");
   const encryptionKey = Buffer.from(config.GITHUB_TOKEN_ENCRYPTION_KEY, "hex");
 
   type Tenant = { organizationId: string };
   const authorize: RequestHandler<Record<string, string>, unknown, unknown, Request["query"], Tenant> =
-    (request, response, next) => {
+    async (request, response, next) => {
       response.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-      const organizationId = trustedOrganization(request, gatewayKey);
+      const organizationId = await resolveOrganization(request);
       if (!organizationId) {
         response.status(403).json({ error: "Organization access required" });
         return;
@@ -54,6 +64,39 @@ export function createRepositoryRouter(config: RepositoryConfig, store: Reposito
       organizationId, githubUserId: account.githubUserId,
     });
     return { accountId: account.id, token };
+  }
+
+  const hooks = management && hookManager(management.db, management.origin, management.key, gitHubAccess, fetcher);
+  if (management) router.use("/repositories/:id/monitoring", authorize, monitoringRouter(management.db));
+  if (hooks) {
+    void hooks.reconcile().catch(() => console.error("Webhook reconciliation unavailable"));
+    router.get("/repositories", authorize, async (_request, response) => {
+      response.json(await hooks.list(response.locals.organizationId));
+    });
+    router.get("/repositories/:id/delivery", authorize, async (request, response) => {
+      if (!uuid.test(request.params.id)) {
+        response.status(400).json({ error: "Invalid connection ID" });
+        return;
+      }
+      response.json(await hooks.delivery(response.locals.organizationId, request.params.id));
+    });
+    router.post("/repositories/:id/delivery", authorize, json({ limit: "1kb" }), async (request, response) => {
+      const retryId = isObject(request.body) ? request.body.deliveryId : undefined;
+      if (!uuid.test(request.params.id) || typeof retryId !== "string" || !/^[1-9]\d{0,19}$/.test(retryId)) {
+        response.status(400).json({ error: "Invalid delivery request" });
+        return;
+      }
+      await hooks.delivery(response.locals.organizationId, request.params.id, retryId);
+      response.status(202).json({ queued: true });
+    });
+    router.post("/repositories/:id/webhook", authorize, async (request, response) => {
+      if (!uuid.test(request.params.id) || !request.is("application/json")) {
+        response.status(400).json({ error: "Expected connection UUID and JSON request" });
+        return;
+      }
+      await hooks.sync(response.locals.organizationId, request.params.id);
+      response.status(204).end();
+    });
   }
 
   router.get("/github/repositories", authorize, async (request, response) => {
@@ -98,6 +141,15 @@ export function createRepositoryRouter(config: RepositoryConfig, store: Reposito
           response.status(409).json({ error: "Repository is already connected" });
           return;
         }
+        if (hooks && management?.origin) {
+          try {
+            await hooks.sync(organizationId, connected.id);
+          } catch (error) {
+            if (!(error instanceof GitHubRepositoryError)) throw error;
+            response.status(201).json({ ...connected, githubRepositoryId: id.toString(), webhookError: error.message });
+            return;
+          }
+        }
         response.status(201).json({ ...connected, githubRepositoryId: connected.githubRepositoryId.toString() });
         return;
       }
@@ -110,6 +162,11 @@ export function createRepositoryRouter(config: RepositoryConfig, store: Reposito
     const { id } = request.params;
     if (!uuid.test(id)) {
       response.status(400).json({ error: "Invalid repository connection ID" });
+      return;
+    }
+    if (hooks) {
+      await hooks.sync(response.locals.organizationId, id, true);
+      response.status(204).end();
       return;
     }
     if (!await store.disconnect(response.locals.organizationId, id)) {

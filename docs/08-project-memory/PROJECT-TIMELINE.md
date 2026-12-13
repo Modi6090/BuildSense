@@ -13,3 +13,19 @@
 Git commit dates are distinct from dates encoded in migration filenames.
 
 On 2026-12-09, Milestones 4 and 5 added webhook delivery and durable processing. Milestone 6 reconciled the baseline report with current local data-path verification and the remaining live acceptance gate. See [SES-006](../04-engineering-journal/sessions/SES-006-PHASE-2-ACCEPTANCE.md).
+
+On 2026-12-11, the Phase 3 entry audit confirmed the Phase 2 implementation at `dd001ac` and repeated local acceptance against disposable PostgreSQL and Redis. Live acceptance remained blocked. See the [entry audit](../PHASE_2_QA_REPORT.md#phase-3-entry-audit).
+
+2026-12-13 · [P02-M07 managed webhooks](../03-milestone-reports/P02-M07-MANAGED-HOOKS.md) · VERIFIED locally. Next configure [stable ingress and authorization](../GITHUB_OAUTH.md#automatic-setup) for live acceptance.
+
+2026-12-13 · VERIFIED local deployment and eight migrations. [Next supply ngrok origin](../../TASK_STATE.md).
+
+2026-12-13 · VERIFIED four processed workflow receipts and [delivery lookup repair](../04-engineering-journal/bugs/BUG-016-DELIVERY-ID.md). Live duplicate redelivery remains pending.
+
+2026-12-13 · VERIFIED [live duplicate replay](../PHASE_2_QA_REPORT.md#live-duplicate-delivery-verification--2026-12-13) passed. Next review remaining release criteria.
+
+2026-12-13 · [SES-008](../04-engineering-journal/sessions/SES-008-MONITORING.md) · Phase 3 local QA passed. Live log access pending.
+
+2026-12-13 · [SES-009](../04-engineering-journal/sessions/SES-009-LIVE-COLLECTION.md) · VERIFIED live staging collection with CLI authorization. App access pending.
+
+2026-12-13 · [SES-010](../04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · VERIFIED Phase 3 staging acceptance passed with the connected OAuth app.
