@@ -1,3 +1,13 @@
+# Production rollout preflight · 2026-12-13
+
+Resume reference — [Phase 4 handoff](docs/08-project-memory/PHASE-4-HANDOFF.md) records this conversation’s decisions, evidence and the first action for the next session.
+
+Objective and result — VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
+
+Files, commands, errors and verification — Documentation only. See [SES-018](docs/04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) for target discovery, isolated Compose build, temporary OAuth fixture correction, migration status and service health checks. Existing services and data were untouched.
+
+Exact next action — Confirm the production hostname or SSH alias and deployment path, or designate this Linux machine as the host. Then apply the [production rollout runbook](docs/runbooks/PRODUCTION-ROLLOUT.md) to that target.
+
 # Phase 4 release rehearsal · 2026-12-13
 
 Objective and result — VERIFIED commit b90bed7 and a successful local backup and encrypted-keyring rehearsal. Two fresh local compiler and assertion failures returned useful model examples that passed the original commands, although the diagnoses were generic and both calls exceeded the default deadline. Deployment-specific storage and broader live GitHub quality checks remain open.
