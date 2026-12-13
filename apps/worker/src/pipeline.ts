@@ -4,20 +4,22 @@ import type { PrismaClient } from "@devopsai/database";
 import { ActionError, discover } from "./actions.ts";
 import { monitor } from "./monitor.ts";
 import { collect } from "./collect.ts";
+import { logKeysFromEnv } from "./log-crypto.ts";
+import type { LogKeyring } from "./log-crypto.ts";
 
 type Kind = "discover" | "monitor" | "collect";
 type Task = { organizationId: string; repositoryId: string; id: string };
-type Keys = { token: Buffer; storage: Buffer };
+type Keys = { token: Buffer; storage: Buffer | LogKeyring };
 type Settings = { attempts: number; backoff: number; interval: number };
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 export function pipelineKeys(env = process.env): Keys | undefined {
   if (!env.ACTIONS_MONITORING_ENABLED || env.ACTIONS_MONITORING_ENABLED === "false") return;
   const token = env.GITHUB_TOKEN_ENCRYPTION_KEY ?? "";
-  const storage = env.ACTIONS_LOG_KEY ?? "";
-  if (env.ACTIONS_MONITORING_ENABLED !== "true" || ![token,storage].every(x=>/^[a-f0-9]{64}$/i.test(x)) ||
-      token.toLowerCase() === storage.toLowerCase()) throw new Error("Invalid monitoring configuration");
-  return { token: Buffer.from(token,"hex"), storage: Buffer.from(storage,"hex") };
+  if (env.ACTIONS_MONITORING_ENABLED !== "true" || !/^[a-f0-9]{64}$/i.test(token)) {
+    throw new Error("Invalid monitoring configuration");
+  }
+  return { token: Buffer.from(token,"hex"), storage: logKeysFromEnv(env, token) };
 }
 
 export async function schedule(db: PrismaClient, queue: Queue<Task>, settings: Settings) {

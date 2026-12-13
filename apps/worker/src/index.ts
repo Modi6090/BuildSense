@@ -1,3 +1,4 @@
+import { lifecycleConfig, startLogLifecycle } from "./log-lifecycle.ts";
 import { analysisConfig, localProvider } from "./analysis/provider.ts";
 import { startAnalysis } from "./analysis/queue.ts";
 import { pipelineKeys, startPipeline } from "./pipeline.ts";
@@ -19,8 +20,11 @@ async function start() {
   const config = workflowQueueEnv();
   const keys = pipelineKeys();
   const model = analysisConfig();
+  const lifecycle = lifecycleConfig();
   if (model && !keys) throw new Error("Failure analysis requires Actions monitoring");
   if (keys && !config) throw new Error("Monitoring requires workflow queue");
+  if ((lifecycle.retention || lifecycle.rotate) && !config) throw new Error("Log lifecycle requires workflow queue");
+  if (lifecycle.rotate && !keys) throw new Error("Log key rotation requires Actions monitoring");
   const db = config && new PrismaClient({ datasourceUrl: config.DATABASE_URL });
   const redis = new Redis(REDIS_URL, {
     connectTimeout: 5000, commandTimeout: 2000, maxRetriesPerRequest: 1, enableOfflineQueue: false,
@@ -49,6 +53,8 @@ async function start() {
       interval: 5000, leaseMs: model.timeout + 60_000,
       attempts: config.WORKFLOW_QUEUE_ATTEMPTS, backoff: config.WORKFLOW_QUEUE_BACKOFF_MS,
     }, log) : undefined;
+  const maintenance = db && (lifecycle.retention || lifecycle.rotate)
+    ? startLogLifecycle(db, lifecycle, keys?.storage, log) : undefined;
   const stopping = new AbortController();
   let lastDispatchCheck = 0;
   const dispatch = async () => {
@@ -99,7 +105,7 @@ async function start() {
     server.close();
     server.closeAllConnections();
     try {
-      await Promise.all([dispatching, worker?.close(), pipeline?.close(), analysis?.close()]);
+      await Promise.all([dispatching, worker?.close(), pipeline?.close(), analysis?.close(), maintenance?.close()]);
       await queue.close();
     } catch {
       log("shutdown_error");

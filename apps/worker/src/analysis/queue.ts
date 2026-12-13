@@ -3,7 +3,9 @@ import { Queue, UnrecoverableError, Worker } from "bullmq";
 import type { Redis } from "ioredis";
 import type { PrismaClient } from "@devopsai/database";
 import { analyzeFailure } from "./analyze.ts";
-import { extractEvidence, openLog } from "./evidence.ts";
+import { extractEvidence } from "./evidence.ts";
+import { LogKeyUnavailable, openLog } from "../log-crypto.ts";
+import type { LogKeyring } from "../log-crypto.ts";
 import { ProviderError } from "./provider.ts";
 import type { AnalysisProvider } from "./provider.ts";
 
@@ -37,13 +39,15 @@ export async function scheduleAnalysis(db: PrismaClient, queue: Queue<Task>, set
   const eligible = { status: "completed", conclusion: "failure", logStatus: "collected", run: {
     status: "completed", conclusion: "failure", repository: active,
   } };
-  const candidates = await db.$queryRaw<(Scope & { inputDigest: string })[]>`
+  await db.$transaction(async tx => {
+    const candidates = await tx.$queryRaw<(Scope & { inputDigest: string })[]>`
     SELECT j.organization_id AS "organizationId", j.repository_id AS "repositoryId",
       j.run_id AS "runId", j.id AS "jobId", j.digest AS "inputDigest"
     FROM workflow_jobs j
     JOIN workflow_runs r ON (r.organization_id, r.repository_id, r.id) = (j.organization_id, j.repository_id, j.run_id)
     JOIN repositories p ON (p.organization_id, p.id) = (j.organization_id, j.repository_id)
     WHERE j.status = 'completed' AND j.conclusion = 'failure' AND j.log_status = 'collected'
+      AND j.encrypted_log IS NOT NULL AND j.analysis_purged_at IS NULL
       AND j.digest IS NOT NULL AND r.status = 'completed' AND r.conclusion = 'failure'
       AND p.disconnected_at IS NULL
       AND NOT EXISTS (
@@ -52,11 +56,15 @@ export async function scheduleAnalysis(db: PrismaClient, queue: Queue<Task>, set
           = (j.organization_id, j.repository_id, j.run_id, j.id, ${version}::integer, j.digest)
       )
     ORDER BY j.collected_at, j.id LIMIT 30
-  `;
-  if (candidates.length) {
-    // Use the scan cutoff so new rows are due in this pass.
-    await db.failureAnalysis.createMany({ data: candidates.map(item => ({ ...item, version, availableAt: now })), skipDuplicates: true });
-  }
+    FOR SHARE OF j SKIP LOCKED
+    `;
+    if (candidates.length) {
+      // Lock inputs until inserts finish so expiry can cancel every matching analysis.
+      await tx.failureAnalysis.createMany({
+        data: candidates.map(item => ({ ...item, version, availableAt: now })), skipDuplicates: true,
+      });
+    }
+  });
   const due = { version, status: { in: ["pending", "processing"] }, availableAt: { lte: now } };
   await db.failureAnalysis.updateMany({
     where: { ...due, attempts: { gte: settings.attempts } },
@@ -73,7 +81,7 @@ export async function scheduleAnalysis(db: PrismaClient, queue: Queue<Task>, set
 }
 
 export async function processAnalysis(
-  db: PrismaClient, task: Task, key: Buffer, provider: AnalysisProvider, settings: Settings,
+  db: PrismaClient, task: Task, key: Buffer | LogKeyring, provider: AnalysisProvider, settings: Settings,
 ) {
   const now = new Date();
   const lease = randomUUID();
@@ -92,14 +100,14 @@ export async function processAnalysis(
   const row = await db.failureAnalysis.findFirst({
     where: claimed,
     select: { attempts: true, inputDigest: true, job: { select: {
-      logBytes: true, digest: true, encryptedLog: true, truncated: true,
+      logBytes: true, digest: true, encryptedLog: true, logKeyId: true, truncated: true,
     } } },
   });
   if (!row) return;
   const job = row.job;
   const save = (data: Parameters<typeof db.failureAnalysis.updateMany>[0]["data"]) =>
     db.failureAnalysis.updateMany({
-      where: { ...claimed, job: { digest: row.inputDigest, run: { repository: active } } }, data,
+      where: { ...claimed, job: { digest: row.inputDigest, logStatus: "collected", run: { repository: active } } }, data,
     });
   const finish = { lease: null, availableAt: null, completedAt: new Date() };
   if (job.digest !== row.inputDigest) {
@@ -109,11 +117,16 @@ export async function processAnalysis(
   let evidence;
   try {
     if (job.logBytes === null || !job.encryptedLog) throw new Error("invalid_log");
-    const raw = openLog(job.encryptedLog, key, task.organizationId, task.jobId, job.logBytes, row.inputDigest);
-    evidence = extractEvidence(raw, job.truncated === true);
-    raw.fill(0);
-  } catch {
-    await save({ ...finish, status: "failed", errorCode: "invalid_log" });
+    const raw = openLog(job.encryptedLog, key, task.organizationId, task.jobId, job.logBytes, row.inputDigest, job.logKeyId);
+    try { evidence = extractEvidence(raw, job.truncated === true); }
+    finally { raw.fill(0); }
+  } catch (error) {
+    if (error instanceof LogKeyUnavailable) {
+      await save({ status: "pending", errorCode: "log_key_unavailable", lease: null,
+        attempts: { decrement: 1 }, availableAt: new Date(Date.now() + 300_000) });
+    } else {
+      await save({ ...finish, status: "failed", errorCode: "invalid_log" });
+    }
     return;
   }
 
@@ -136,7 +149,7 @@ export async function processAnalysis(
 }
 
 export function startAnalysis(
-  db: PrismaClient, redis: Redis, consumer: Redis, key: Buffer, provider: AnalysisProvider,
+  db: PrismaClient, redis: Redis, consumer: Redis, key: Buffer | LogKeyring, provider: AnalysisProvider,
   settings: Settings, log: Log,
 ) {
   const queue = new Queue<Task>(queueName, { connection: redis });

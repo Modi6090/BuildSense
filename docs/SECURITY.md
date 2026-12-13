@@ -16,4 +16,4 @@ The Phase 4 worker authenticates the log envelope and verifies its digest before
 
 [Phase 4 architecture decision](05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md)
 
-The [production retention and key rotation decision](05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) sets expiry periods and a staged key rollover. Enforcement and multi-key support are pending.
+The [production retention and key rotation decision](05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) sets expiry periods and a staged key rollover. Worker expiry and mixed-key support are opt-in. The [log lifecycle runbook](runbooks/LOG-LIFECYCLE.md) covers deployment, backup lifecycle, restore testing and key retirement.

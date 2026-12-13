@@ -1,9 +1,10 @@
-import { createCipheriv, createHash, randomBytes } from "node:crypto";
+import { logLimit, seal } from "./log-crypto.ts";
+import type { LogKeyring } from "./log-crypto.ts";
 import type { PrismaClient } from "@devopsai/database";
 import { ActionError, bounded, connection } from "./actions.ts";
 import type { Client, Scope } from "./actions.ts";
 
-export const logLimit = 256 * 1024;
+export { logLimit, seal } from "./log-crypto.ts";
 
 export async function download(client: Client, job: bigint, fetcher = fetch) {
   let response = await client.request("jobs/" + job + "/logs");
@@ -26,20 +27,16 @@ export async function download(client: Client, job: bigint, fetcher = fetch) {
   return bounded(response, logLimit);
 }
 
-export function seal(data: Buffer, key: Buffer, organizationId: string, id: string) {
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, nonce);
-  cipher.setAAD(Buffer.from(JSON.stringify(["job-log-v1", organizationId, id])));
-  const bytes = Buffer.concat([nonce, cipher.update(data), cipher.final(), cipher.getAuthTag()]);
-  return { encryptedLog: new Uint8Array(bytes), digest: createHash("sha256").update(data).digest("hex"), logBytes: data.length };
-}
-
-export async function collect(db: PrismaClient, scope: Scope, id: string, key: Buffer, storageKey: Buffer, fetcher = fetch) {
+export async function collect(db: PrismaClient, scope: Scope, id: string, key: Buffer, storageKey: Buffer | LogKeyring, fetcher = fetch) {
   const where = { ...scope, id, status: "completed", logStatus: "pending", collectAt: { lte: new Date() }, run: { repository: { disconnectedAt: null } } };
   const job = await db.workflowJob.findFirst({ where, select: { githubJobId: true } });
   if (!job) return;
   const { client } = await connection(db, scope, key, fetcher);
   const { data, truncated } = await download(client, job.githubJobId, fetcher);
-  await db.workflowJob.updateMany({ where, data: { ...seal(data, storageKey, scope.organizationId, id),
-    truncated, collectedAt: new Date(), logStatus: "collected", logError: null, collectAt: null } });
+  try {
+    await db.workflowJob.updateMany({ where, data: { ...seal(data, storageKey, scope.organizationId, id),
+      truncated, collectedAt: new Date(), logStatus: "collected", logError: null, collectAt: null } });
+  } finally {
+    data.fill(0);
+  }
 }

@@ -1,6 +1,6 @@
 # Next steps
 
-**2026-12-13** · [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md#app-authenticated-replay-passed) · VERIFIED the renewed app credential downloaded the retained GitHub job log. Analyzer v2 commit 5392ff0 reproduced the route diagnosis and fix through disposable staging. Next implement retention and versioned key rotation from ADR-012, then verify backup restoration before production.
+**2026-12-13** · [SES-016](../04-engineering-journal/sessions/SES-016-LOG-LIFECYCLE.md) · VERIFIED the opt-in log expiry and versioned rotation implementation. All 60 regression tests passed, and a disposable PostgreSQL backup restored and decrypted successfully before and after rotation. Next apply the rollout runbook to the actual staging backup and secret configuration.
 
 ## Earlier checkpoints
 

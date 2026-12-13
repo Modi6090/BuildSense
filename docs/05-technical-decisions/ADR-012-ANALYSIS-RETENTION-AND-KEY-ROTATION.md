@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use the following production defaults for DevOpsAI. This decision defines the implementation target. The current system still has one log key, and retention and rotation are pending.
+Use the following production defaults for DevOpsAI. Excerpt and analysis retention and versioned re-encryption are implemented as opt-in worker jobs. Backup expiry and provisioning new keys remain operator responsibilities. See the [log lifecycle runbook](../runbooks/LOG-LIFECYCLE.md).
 
 | Data | Default |
 | --- | --- |

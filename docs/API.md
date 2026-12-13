@@ -70,3 +70,5 @@ Lists accept page starting at 1 and perPage from 1 through 100, default 30. Resu
 `GET /api/repositories/:id/monitoring/runs/:runId/jobs/:jobId/analysis` uses the same organization authorization as monitoring and the existing dashboard rewrite. A missing or inaccessible result returns 404. Responses for a visible result have Cache-Control no-store. The status is pending, processing, completed, insufficient or failed. The response includes attempt count, timestamps, category, confidence, a sanitized error code where applicable, and structured evidence and advisory fixes when available. References are source line numbers in the collected excerpt. The response omits the encrypted log, raw excerpt, input digest and provider credentials.
 
 [Activation and scope](phases/PHASE_4.md#activation)
+
+An expired Actions log retains its metadata with logStatus expired. Its encrypted bytes are cleared. An expired analysis is removed, so its analysis endpoint returns 404 when no retained version exists. The expiry marker prevents automatic regeneration.

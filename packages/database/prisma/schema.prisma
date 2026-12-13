@@ -163,6 +163,8 @@ model WorkflowJob {
   truncated Boolean?
   digest String?
   encryptedLog Bytes? @map("encrypted_log")
+  logKeyId String? @map("log_key_id")
+  analysisPurgedAt DateTime? @map("analysis_purged_at")
   run WorkflowRun @relation(fields: [organizationId,repositoryId,runId], references: [organizationId,repositoryId,id], onDelete: Restrict)
 
   analyses FailureAnalysis[]
@@ -171,6 +173,8 @@ model WorkflowJob {
   @@index([conclusion, logStatus, collectedAt], map: "workflow_jobs_analysis_candidates")
   @@unique([organizationId, repositoryId, runId, githubJobId], map: "workflow_job_identity")
   @@index([collectAt])
+  @@index([logStatus, collectedAt], map: "workflow_jobs_log_expiry")
+  @@index([logStatus, logKeyId, id], map: "workflow_jobs_log_rotation")
   @@map("workflow_jobs")
 }
 
@@ -197,5 +201,6 @@ model FailureAnalysis {
 
   @@unique([organizationId, repositoryId, runId, jobId, version, inputDigest], map: "failure_analysis_identity")
   @@index([status, availableAt], map: "failure_analysis_due")
+  @@index([completedAt], map: "failure_analysis_expiry")
   @@map("failure_analyses")
 }

@@ -12,3 +12,5 @@
 | M8 | [QA report](../phases/PHASE_4_QA_REPORT.md) | Phase 3 entry evidence, regression outcomes, smoke test scope and remaining activation work. |
 
 [Phase 4 implementation and activation](../phases/PHASE_4.md)
+
+The post-acceptance lifecycle work is recorded in [SES-016](../04-engineering-journal/sessions/SES-016-LOG-LIFECYCLE.md). Log expiry and rotation are opt-in, and the disposable backup restore passed.

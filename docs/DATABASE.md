@@ -44,3 +44,7 @@ New and existing runs default to due. A null monitor_at ends polling for a compl
 ## Phase 4 persistence
 
 The [additive migration](../packages/database/prisma/migrations/20261213020000_failure_analysis/migration.sql) adds failure_analyses and two workflow_jobs indexes. A composite foreign key scopes each result to an organization, repository, run attempt and job. The unique input key includes the analyzer version and source digest. A status and due-time index supports dispatch and lease recovery. Older application binaries can run with the new tables installed. See [ADR-011](05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md#reversibility) for rollback.
+
+## Log lifecycle
+
+The [log lifecycle migration](../packages/database/prisma/migrations/20261213030000_log_lifecycle/migration.sql) stores the log key ID and an analysis expiry marker. Legacy null key IDs remain readable with the legacy key. See the [runbook](runbooks/LOG-LIFECYCLE.md) for expiry, mixed-key rollover and restore.

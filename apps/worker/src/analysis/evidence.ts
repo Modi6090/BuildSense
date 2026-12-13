@@ -1,5 +1,5 @@
-import { createDecipheriv, createHash } from "node:crypto";
-import { logLimit } from "../collect.ts";
+import { logLimit } from "../log-crypto.ts";
+export { openLog } from "../log-crypto.ts";
 
 export type EvidenceLine = {
   line: number;
@@ -11,16 +11,6 @@ export interface Evidence {
   primary: number | null;
   lines: EvidenceLine[];
   truncated: boolean;
-}
-
-export function openLog(encrypted: Uint8Array, key: Buffer, organizationId: string, jobId: string, bytes: number, digest: string) {
-  if (bytes < 0 || bytes > logLimit || encrypted.length !== bytes + 28) throw new Error("invalid_log");
-  const decipher = createDecipheriv("aes-256-gcm", key, encrypted.subarray(0, 12));
-  decipher.setAAD(Buffer.from(JSON.stringify(["job-log-v1", organizationId, jobId])));
-  decipher.setAuthTag(encrypted.subarray(-16));
-  const plain = Buffer.concat([decipher.update(encrypted.subarray(12, -16)), decipher.final()]);
-  if (createHash("sha256").update(plain).digest("hex") !== digest) throw new Error("invalid_log");
-  return plain;
 }
 
 export function redact(value: string) {

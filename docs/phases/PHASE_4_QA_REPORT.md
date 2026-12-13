@@ -56,3 +56,7 @@ VERIFIED the retained GitHub run diagnosed /health versus /healthz and proposed 
 VERIFIED 11 focused evidence and model tests, TypeScript, and the final isolated regression with 57 Node tests passed and zero skips. Prisma migrations applied with no drift. An earlier concurrent run observed the existing webhook SIGTERM timeout and a transient BullMQ attempt-count assertion. Both passed in the clean rerun.
 
 The [SES-015](../04-engineering-journal/sessions/SES-015-ANALYZER-V2-REVIEW.md#app-authenticated-replay-passed) reproduced the same route diagnosis, citations and suggested fix using the connected application OAuth credential. The app-authenticated staging replay passed.
+
+## Log lifecycle and restore drill
+
+VERIFIED the opt-in log expiry and versioned rotation implementation. All 60 regression tests passed, and a disposable PostgreSQL backup restored and decrypted successfully before and after rotation. Next apply the rollout runbook to the actual staging backup and secret configuration. See [SES-016](../04-engineering-journal/sessions/SES-016-LOG-LIFECYCLE.md) for scope and commands.
