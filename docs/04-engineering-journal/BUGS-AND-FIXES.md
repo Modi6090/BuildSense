@@ -30,3 +30,5 @@ Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).
 [BUG-017 — Analysis dispatch timing](bugs/BUG-017-ANALYSIS-DUE-TIME.md)
 
 [BUG-018 — Analysis command context](bugs/BUG-018-ANALYSIS-COMMAND-CONTEXT.md)
+
+[BUG-019 — Node exception error codes](bugs/BUG-019-NODE-ERROR-CODE.md)

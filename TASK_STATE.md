@@ -1,3 +1,11 @@
+# Phase 4 release rehearsal · 2026-12-13
+
+Objective and result — VERIFIED commit b90bed7 and a successful local backup and encrypted-keyring rehearsal. Two fresh local compiler and assertion failures returned useful model examples that passed the original commands, although the diagnoses were generic and both calls exceeded the default deadline. Deployment-specific storage and broader live GitHub quality checks remain open.
+
+Files, commands, errors and verification — See [SES-017](docs/04-engineering-journal/sessions/SES-017-PHASE-4-RELEASE-REHEARSAL.md) for scoped restore, model execution, fixes and the Node diagnostic regression. The temporary staging databases and keys were removed. No GitHub workflow or production deployment changed.
+
+Exact next action — If deploying to different stores, use the approved staging backup endpoint and key manager to exercise the retained backup restore. Collect substantive GitHub failure cases for wider model acceptance and validate a practical request deadline on the intended inference host.
+
 # Retention, log key rotation and restore verification · 2026-12-13
 
 Objective and completed work — VERIFIED the opt-in log expiry and versioned rotation implementation. All 60 regression tests passed, and a disposable PostgreSQL backup restored and decrypted successfully before and after rotation. Next apply the rollout runbook to the actual staging backup and secret configuration.

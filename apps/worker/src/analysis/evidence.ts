@@ -29,7 +29,7 @@ export function redact(value: string) {
 }
 
 const error = /(?:##\[error\]|::error\b|\berror\b|\bfailed\b|\bfailure\b|exception|traceback|panic:|\b(?:ENOTFOUND|ECONNRESET|ETIMEDOUT|OOMKilled)\b)/i;
-const exception = /\b(?:[A-Za-z.]*Error|[A-Za-z.]*Exception):/;
+const exception = /\b(?:[A-Za-z.]*Error|[A-Za-z.]*Exception)(?: \[[A-Z][A-Z0-9_]{1,40}\])?:/;
 const exit = /process completed with exit code|command failed with exit code/i;
 const evidenceLimit = 30;
 const stepPreviewLimit = 12;

@@ -68,3 +68,16 @@ test("evidence includes the failing command preview across a GitHub group bounda
   assert.doesNotMatch(JSON.stringify(evidence), /old route fixture|must-not-be-sent|shell:/);
   assert(evidence.lines.length <= 30);
 });
+
+test("recognizes Node exception headers with an error code before the colon", () => {
+  const text = [
+    "test at shipping.test.mjs:4:1",
+    "✖ total includes shipping",
+    "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+    "  12 !== 16",
+    "      at TestContext.<anonymous> (shipping.test.mjs:4:47)",
+  ].join("\n");
+  const evidence = extractEvidence(Buffer.from(text), false);
+  assert.equal(evidence.primary, 3);
+  assert(evidence.lines.some(line => line.line === 4 && line.text === "12 !== 16"));
+});
