@@ -165,7 +165,37 @@ model WorkflowJob {
   encryptedLog Bytes? @map("encrypted_log")
   run WorkflowRun @relation(fields: [organizationId,repositoryId,runId], references: [organizationId,repositoryId,id], onDelete: Restrict)
 
+  analyses FailureAnalysis[]
+
+  @@unique([organizationId, repositoryId, runId, id], map: "workflow_job_analysis_scope")
+  @@index([conclusion, logStatus, collectedAt], map: "workflow_jobs_analysis_candidates")
   @@unique([organizationId, repositoryId, runId, githubJobId], map: "workflow_job_identity")
   @@index([collectAt])
   @@map("workflow_jobs")
+}
+
+model FailureAnalysis {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  repositoryId   String      @map("repository_id") @db.Uuid
+  runId          String      @map("run_id") @db.Uuid
+  jobId          String      @map("job_id") @db.Uuid
+  inputDigest    String      @map("input_digest")
+  version        Int
+  status         String      @default("pending")
+  attempts       Int         @default(0)
+  availableAt    DateTime?   @default(now()) @map("available_at")
+  lease          String?     @db.Uuid
+  category       String?
+  confidence     Float?
+  errorCode      String?     @map("error_code")
+  result         Json?
+  createdAt      DateTime    @default(now()) @map("created_at")
+  startedAt      DateTime?   @map("started_at")
+  completedAt    DateTime?   @map("completed_at")
+  job            WorkflowJob @relation(fields: [organizationId, repositoryId, runId, jobId], references: [organizationId, repositoryId, runId, id], onDelete: Restrict, map: "failure_analysis_job_fk")
+
+  @@unique([organizationId, repositoryId, runId, jobId, version, inputDigest], map: "failure_analysis_identity")
+  @@index([status, availableAt], map: "failure_analysis_due")
+  @@map("failure_analyses")
 }

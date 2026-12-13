@@ -1,6 +1,6 @@
 # DevOpsAI
 
-DevOpsAI is a GitHub Actions failure investigation platform in development. The current implementation connects GitHub accounts and repositories, records workflow runs from signed webhooks, and processes those events through a durable queue. [Phase 3](docs/phases/PHASE_3.md) adds opt-in Actions monitoring, job history and encrypted log excerpts. AI failure analysis is planned for Phase 4.
+DevOpsAI is a GitHub Actions failure investigation platform in development. The current implementation connects GitHub accounts and repositories, records workflow runs from signed webhooks, and processes those events through a durable queue. [Phase 3](docs/phases/PHASE_3.md) adds opt-in Actions monitoring, job history and encrypted log excerpts. [Phase 4](docs/phases/PHASE_4.md) adds opt-in failure analysis with local model providers and tenant-scoped results.
 
 ## What works today
 

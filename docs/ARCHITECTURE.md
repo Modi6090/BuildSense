@@ -19,3 +19,9 @@ flowchart LR
   Worker -->|metadata and encrypted prefix| PostgreSQL
   Dashboard -->|authenticated reads| API
 ```
+
+## Phase 4 processing
+
+A separate BullMQ queue dispatches eligible failed jobs from PostgreSQL. The worker opens the Phase 3 excerpt and selects redacted evidence before calling the configured local model. Strict response validation resolves cited line numbers to selected excerpts. Lease-guarded writes store the result and the authorized API exposes it through the monitoring route. Fixes remain advisory text.
+
+[Decision and trade-offs](05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md)

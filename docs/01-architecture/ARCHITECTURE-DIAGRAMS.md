@@ -63,3 +63,17 @@ flowchart LR
 ```
 
 [Phase 3 data flow](../ARCHITECTURE.md#phase-3-processing) adds scheduler, Actions reads and encrypted log persistence.
+
+## Phase 4 analysis
+
+```mermaid
+flowchart LR
+  DB[(PostgreSQL)] -->|Due failed jobs| Worker
+  Worker -->|Scoped analysis IDs| Queue[BullMQ analysis queue]
+  Queue --> Worker
+  Worker -->|Redacted evidence| Model[Local inference server]
+  Model -->|Structured diagnosis| Worker
+  Worker -->|Lease-guarded result| DB
+  DB --> API[Tenant-authorized monitoring API]
+  API --> Dashboard[Dashboard proxy]
+```

@@ -15,3 +15,5 @@ Create new reports with the [milestone template](../templates/MILESTONE-TEMPLATE
 2026-12-13 · [P02-M07 managed webhooks](../03-milestone-reports/P02-M07-MANAGED-HOOKS.md) · VERIFIED locally. Next configure [stable ingress and authorization](../GITHUB_OAUTH.md#automatic-setup) for live acceptance.
 
 [P03-M01 through M06 — Actions monitoring](P03-M01-M06-MONITORING.md)
+
+[P04-M01 through M08 — Failure analysis](P04-M01-M08-FAILURE-ANALYSIS.md)

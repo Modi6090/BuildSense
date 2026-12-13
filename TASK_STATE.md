@@ -1,3 +1,13 @@
+# Phase 4 implementation · 2026-12-13
+
+Objective and work completed — M1–M8 implemented on Phase 3 baseline 4194185. The worker analyzes eligible failed jobs using selected redacted evidence, local providers and strict result validation. Results are stored and available through the tenant-authorized monitoring API.
+
+Files changed — See [milestones](docs/03-milestone-reports/P04-M01-M08-FAILURE-ANALYSIS.md), the [session](docs/04-engineering-journal/sessions/SES-011-FAILURE-ANALYSIS.md) and [ADR](docs/05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md).
+
+Commands, errors and verification — See [QA](docs/phases/PHASE_4_QA_REPORT.md) for the 45-test Phase 3 gate, 55-test final regression with zero skips, Python 2/2, Prisma generation, validation and drift, migration inverse, the recovered SIGTERM and dispatch checks, and an accepted synthetic diagnosis on local Ollama.
+
+Pending and exact next action — Follow [staging activation](docs/phases/PHASE_4.md#activation) using the selected local model and isolated database, then verify a live failed job's diagnosis through the authorized analysis endpoint. Review retention and historical log key rotation before production. No Phase 4 commit or deployment.
+
 # Phase 3 staging acceptance passed · 2026-12-13
 
 Phase 3 staging acceptance passed. VERIFIED the connected OAuth app collected an intentionally failed GitHub Actions job, with encrypted storage and all five metadata reads direct and through Next.js. Next define Phase 4 redaction, evidence selection, retention and key rotation.

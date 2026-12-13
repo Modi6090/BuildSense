@@ -1,3 +1,5 @@
+import { analysisConfig, localProvider } from "./analysis/provider.ts";
+import { startAnalysis } from "./analysis/queue.ts";
 import { pipelineKeys, startPipeline } from "./pipeline.ts";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -16,6 +18,8 @@ async function start() {
   const { REDIS_URL, WORKER_HOST, WORKER_PORT } = workerEnv();
   const config = workflowQueueEnv();
   const keys = pipelineKeys();
+  const model = analysisConfig();
+  if (model && !keys) throw new Error("Failure analysis requires Actions monitoring");
   if (keys && !config) throw new Error("Monitoring requires workflow queue");
   const db = config && new PrismaClient({ datasourceUrl: config.DATABASE_URL });
   const redis = new Redis(REDIS_URL, {
@@ -40,6 +44,11 @@ async function start() {
   const pipeline = keys && db && consumerRedis && config ? startPipeline(db, redis, consumerRedis, keys, {
     attempts: config.WORKFLOW_QUEUE_ATTEMPTS, backoff: config.WORKFLOW_QUEUE_BACKOFF_MS, interval: 5000,
   }, log) : undefined;
+  const analysis = model && db && consumerRedis && keys && config
+    ? startAnalysis(db, redis, consumerRedis, keys.storage, localProvider(model.kind, model.url, model.model, model.apiKey, fetch, model.timeout), {
+      interval: 5000, leaseMs: model.timeout + 60_000,
+      attempts: config.WORKFLOW_QUEUE_ATTEMPTS, backoff: config.WORKFLOW_QUEUE_BACKOFF_MS,
+    }, log) : undefined;
   const stopping = new AbortController();
   let lastDispatchCheck = 0;
   const dispatch = async () => {
@@ -70,7 +79,7 @@ async function start() {
       return;
     }
     try {
-      if ((pipeline && !pipeline.worker.isRunning()) || stopping.signal.aborted || redis.status !== "ready" ||
+      if ((analysis && !analysis.worker.isRunning()) || (pipeline && !pipeline.worker.isRunning()) || stopping.signal.aborted || redis.status !== "ready" ||
           (config && (!worker?.isRunning() || consumerRedis?.status !== "ready" ||
             Date.now() - lastDispatchCheck > Math.max(10_000, config.WORKFLOW_DISPATCH_INTERVAL_MS * 3)))) {
         response.writeHead(503).end();
@@ -90,7 +99,7 @@ async function start() {
     server.close();
     server.closeAllConnections();
     try {
-      await Promise.all([dispatching, worker?.close(), pipeline?.close()]);
+      await Promise.all([dispatching, worker?.close(), pipeline?.close(), analysis?.close()]);
       await queue.close();
     } catch {
       log("shutdown_error");

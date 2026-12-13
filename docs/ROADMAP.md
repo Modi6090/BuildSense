@@ -8,4 +8,4 @@
 
 ## Current phase sequence · 2026-12-13
 
-The numbered list above records the original plan. Phase 2 delivered OAuth, repository management and reliable workflow webhooks. [Phase 3](phases/PHASE_3.md) adds discovery, attempt monitoring and protected log excerpts. Live staging acceptance passed with the connected OAuth app on a failed job. Phase 4 will evaluate redaction, evidence selection and advisory AI analysis. A GitHub App remains an optional identity migration.
+The numbered list above records the original plan. Phase 2 delivered OAuth, repository management and reliable workflow webhooks. [Phase 3](phases/PHASE_3.md) adds discovery, attempt monitoring and protected log excerpts. Live staging acceptance passed with the connected OAuth app on a failed job. [Phase 4](phases/PHASE_4.md) implements redacted evidence selection and opt-in advisory AI analysis. A GitHub App remains an optional identity migration.

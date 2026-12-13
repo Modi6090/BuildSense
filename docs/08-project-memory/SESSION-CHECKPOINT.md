@@ -1,6 +1,6 @@
 # Session checkpoint
 
-**2026-12-13** · [SES-010](../04-engineering-journal/sessions/SES-010-FAILED-RUN-ACCEPTANCE.md) · Phase 3 staging acceptance passed. VERIFIED the connected OAuth app collected an intentionally failed GitHub Actions job, with encrypted storage and all five metadata reads direct and through Next.js. Next define Phase 4 redaction, evidence selection, retention and key rotation.
+**2026-12-13** · [SES-011](../04-engineering-journal/sessions/SES-011-FAILURE-ANALYSIS.md) · Phase 4 is implemented. VERIFIED 55 Node tests with zero skips and two Python tests passed. The isolated analysis migration and inverse were checked. Next verify a diagnosis for a live failed run in staging using the selected local model.
 
 ## Earlier checkpoints
 

@@ -26,3 +26,5 @@ Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).
 [BUG-015 — Prisma migration permissions in Docker](bugs/BUG-015-PRISMA-READ.md) · Resolved
 
 [BUG-016 — Delivery ID precision](bugs/BUG-016-DELIVERY-ID.md) · Phase 2
+
+[BUG-017 — Analysis dispatch timing](bugs/BUG-017-ANALYSIS-DUE-TIME.md)
