@@ -10,3 +10,12 @@
 | KI-006 | Five high-severity transitive advisories remain in the production npm audit. | Review Effect, PostCSS and deepmerge-ts before release. See the [QA report](../PHASE_2_QA_REPORT.md#current-phase-2-verification). |
 
 The [original issue log](../ISSUES.md) preserves earlier environment observations. See the [bug index](../04-engineering-journal/BUGS-AND-FIXES.md) for investigated incidents.
+
+## Phase 5 analytics
+
+- History covers observed attempts. Earlier reruns missed by GitHub discovery may be absent. Attempt dates can move when monitoring populates a previously missing provider start time.
+- GitHub update timestamps are used as a duration proxy for completed attempts, and absent or inverted timestamps are excluded. The displayed sample count shows coverage.
+- Recurrence depends on completed retained diagnoses for the current digest. Expired, pending, insufficient or failed analyses do not contribute. Differently worded causes and unrecognized error codes may be missed. Failure counts and analysis coverage use distinct attempts.
+- Results use a 90-day maximum query window and active repository connections. Large-tenant query latency and deployment-host model quality need staging measurements. The [Phase 5 QA report](../phases/PHASE_5_QA_REPORT.md) records the scope of local verification.
+
+A stopped local API previously surfaced a JSON parser error in repository webhooks. See [BUG-021](../04-engineering-journal/bugs/BUG-021-LOCAL-DASHBOARD-API.md) for recovery and the signed-in verification boundary.

@@ -200,7 +200,7 @@ test("workflow queue delivers, reconciles, retries and survives worker and dispa
       assert.equal(failCount, 2);
       const failedJob = await until(async () => {
         const job = await queue.getJob(exhaustJobId!);
-        return job && await job.getState() === "failed" ? job : false;
+        return job && await job.getState() === "failed" ? (await queue.getJob(exhaustJobId!)) ?? false : false;
       });
       assert.equal(failedJob.attemptsMade, 3);
       await expireLease(terminal.event.id);
@@ -260,17 +260,8 @@ test("workflow queue delivers, reconciles, retries and survives worker and dispa
 
   await t.test("production worker drains on SIGTERM without losing an active receipt", async () => {
     const fixture = await accept();
-    let unlock!: () => void;
-    const released = new Promise<void>((resolve) => { unlock = resolve; });
-    let markLocked!: () => void;
-    const locked = new Promise<void>((resolve) => { markLocked = resolve; });
-    // Lock the repository so the worker can claim and enqueue the receipt, then block in processing.
-    const lock = db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM repositories WHERE id = ${repository.id}::uuid FOR UPDATE`;
-      markLocked();
-      await released;
-    }, { timeout: 20_000 });
-    await locked;
+    // Hold dispatch until the child is ready and the repository lock is in place.
+    await db.webhookEvent.update({ where: { id: fixture.event.id }, data: { dispatchAvailableAt: new Date(Date.now() + 60_000) } });
     const port = createServer().listen(0, "127.0.0.1");
     await once(port, "listening");
     const workerAddress = port.address();
@@ -285,21 +276,36 @@ test("workflow queue delivers, reconciles, retries and survives worker and dispa
     });
     const exited = once(child, "exit");
     try {
-      const jobId = workflowJobId(fixture.event.id);
-      await until(async () => (await (await queue.getJob(jobId))?.getState()) === "active");
       await until(async () => {
-        const health = await fetch(`http://127.0.0.1:${workerAddress.port}/health`);
-        await health.text();
-        return health.status === 200;
-      });
-      child.kill("SIGTERM");
-      assert.equal((await find(fixture.event.id)).processedAt, null);
-      unlock();
-      assert.deepEqual(await Promise.race([exited, delay(8_000, null, { ref: false })]), [0, null]);
-      assert.ok((await find(fixture.event.id)).processedAt);
+        assert.equal(child.exitCode, null, "Worker exited before becoming ready");
+        const health = await fetch(`http://127.0.0.1:${workerAddress.port}/health`, { signal: AbortSignal.timeout(1_000) }).catch(() => null);
+        await health?.text();
+        return health?.status === 200;
+      }, 20_000);
+      let unlock!: () => void;
+      const released = new Promise<void>((resolve) => { unlock = resolve; });
+      let markLocked!: () => void;
+      const locked = new Promise<void>((resolve) => { markLocked = resolve; });
+      const lock = db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM repositories WHERE id = ${repository.id}::uuid FOR UPDATE`;
+        markLocked();
+        await released;
+      }, { timeout: 20_000 });
+      try {
+        await Promise.race([locked, lock]);
+        await expireLease(fixture.event.id);
+        const jobId = workflowJobId(fixture.event.id);
+        await until(async () => (await (await queue.getJob(jobId))?.getState()) === "active");
+        child.kill("SIGTERM");
+        assert.equal((await find(fixture.event.id)).processedAt, null);
+        unlock();
+        assert.deepEqual(await Promise.race([exited, delay(8_000, null, { ref: false })]), [0, null]);
+        assert.ok((await find(fixture.event.id)).processedAt);
+      } finally {
+        unlock();
+        await lock;
+      }
     } finally {
-      unlock();
-      await lock;
       child.kill("SIGKILL");
       await exited;
     }

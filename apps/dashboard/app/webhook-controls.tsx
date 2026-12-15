@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { WorkflowHistory } from "./workflow-history";
 
 type Hook = {
   id: string; name: string; managed: boolean; error: string | null;
@@ -17,8 +18,10 @@ async function request(path: string, method = "GET", body?: object) {
     method, cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (response.status === 204) return;
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  const fallback = "The repository API is unavailable. Refresh to try again.";
+  if (!response.headers.get("content-type")?.includes("application/json")) throw new Error(fallback);
+  const data = await response.json().catch(() => { throw new Error(fallback); });
+  if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : fallback);
   return data;
 }
 
@@ -97,6 +100,7 @@ export function WebhookControls() {
                 void run(() => request(path, "DELETE"));
             }}>Disconnect</button>
           </div>
+          <WorkflowHistory repositoryId={repo.id} />
         </article>;
       })}
     </section>

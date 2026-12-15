@@ -47,3 +47,7 @@ On 2026-12-11, the Phase 3 entry audit confirmed the Phase 2 implementation at `
 2026-12-13 · [SES-017](../04-engineering-journal/sessions/SES-017-PHASE-4-RELEASE-REHEARSAL.md) · VERIFIED commit b90bed7 and a successful local backup and encrypted-keyring rehearsal. Two fresh local compiler and assertion failures returned useful model examples that passed the original commands, although the diagnoses were generic and both calls exceeded the default deadline. Deployment-specific storage and broader live GitHub quality checks remain open.
 
 2026-12-13 · [SES-018](../04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
+
+2026-12-15 · [SES-019](../04-engineering-journal/sessions/SES-019-PHASE-5-ANALYTICS.md) · Phase 5 analytics starts after the disposable Phase 3 and 4 readiness gate.
+
+2026-12-15 · Phase 5 comparison and regression passed, including the retained GitHub replay under the trusted gateway. [M8 report](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md)

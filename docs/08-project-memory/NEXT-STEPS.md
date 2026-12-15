@@ -1,5 +1,9 @@
 # Next steps
 
+**2026-12-15** · Confirm the hosted staging target and exercise the signed-in dashboard with the application's GitHub connection. See [M8](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md).
+
+**2026-12-15** · Review the Phase 5 diff on a dedicated branch, apply the analytics index migration to staging, and compare a representative repository's outcomes and recurrence with its stored attempts. [Phase 5 report](../phases/PHASE_5.md)
+
 **2026-12-13** · [SES-018](../04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
 
 ## Earlier checkpoints

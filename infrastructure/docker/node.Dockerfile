@@ -31,6 +31,7 @@ FROM dependencies AS dashboard
 ARG DEVOPSAI_API_ORIGIN=http://api:4000
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY apps/dashboard apps/dashboard
+COPY packages/shared/src packages/shared/src
 RUN pnpm run build
 RUN chown -R node:node apps/dashboard/.next
 USER node

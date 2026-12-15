@@ -1,3 +1,103 @@
+## Local dashboard styling · 2026-12-15
+
+The running dashboard served Tailwind base CSS without the layout utilities when launched from the monorepo root. Updated [PostCSS](apps/dashboard/postcss.config.mjs) to resolve the dashboard configuration explicitly and [Tailwind](apps/dashboard/tailwind.config.ts) to scan files relative to that configuration. VERIFIED the root-launched PostCSS output includes the responsive card and chart grids, page width and heading size. Restarted the local dashboard.
+
+## Local dashboard recovery · 2026-12-15
+
+VERIFIED the API health check, twelve migrations, read-only analytics queries and six webhook error-handling cases. The local dashboard uses the configured browser origin at http://127.0.0.1:3000/. Next confirm both panels with the mapped Clerk administrator session. Commands, affected files and incident details are in [BUG-021](docs/04-engineering-journal/bugs/BUG-021-LOCAL-DASHBOARD-API.md).
+
+# Phase 5 M7–M8 comparison and QA · 2026-12-15
+
+Completed — Implemented the prior equal-length UTC comparison using the same authorized repository filter. Verified the production and Docker dashboard builds, typecheck, Chrome comparison and dashboard checks, Compose validation, 70 Node tests without skips, and two Python smoke tests. The database applied all 12 migrations and reported zero Prisma drift.
+
+Live replay — PASS. Three retained GitHub attempts matched staging totals, with one success and two failures. Both failed-job logs were collected and analyzed. The prior period was empty and unauthorized and cross-tenant requests returned 403 and 404.
+
+Errors and recovery — The first combined run was terminated. The follow-up exposed two worker integration timing races. After synchronizing state reads and readiness, the full regression passed. See [BUG-020](docs/04-engineering-journal/bugs/BUG-020-WORKER-QA-RACES.md).
+
+Files changed — See the [M7 comparison report](docs/03-milestone-reports/P05-M07-PERIOD-COMPARISON.md), [M8 integration report](docs/03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md) and [QA results](docs/phases/PHASE_5_QA_REPORT.md).
+
+Exact next step — Identify the hosted staging target and confirm a Clerk org-admin session with the app's own GitHub authorization. Repeat the retained-run comparison on that target and capture representative load timings. Keep the local and hosted results separate.
+
+# Phase 5 M6 analytics dashboard · 2026-12-15
+
+Objective and completed work — VERIFIED the charts, health, retained insights, filter recovery, and empty states on desktop and mobile through the existing Next.js rewrite.
+
+Files changed — [M6 report](docs/03-milestone-reports/P05-M06-ANALYTICS-DASHBOARD.md) and related phase, QA and checkpoint records.
+
+Commands and results — Headless Chrome passed the 1440, 390 and 320 px fixture checks, including keyboard chart access and safe diagnosis rendering. Typecheck, dashboard production build and diff checks passed. The browser fixture used synthetic API data.
+
+Exact next step — For M7, add a prior equal-length UTC comparison to the current repository and date filters. Verify period alignment and no-data behavior.
+
+# Phase 5 M5 repository health · 2026-12-15
+
+Objective and completed work — VERIFIED the existing deterministic score and its component rates across healthy, failing, partially analyzed, empty and cancellation-only repositories. Verified repository filter and overview parity.
+
+Files changed — The [M5 report](docs/03-milestone-reports/P05-M05-REPOSITORY-HEALTH.md) links the HTTP regression, scoring formula and QA. The production formula matched the documented behavior.
+
+Commands, errors and results — All 12 migrations applied on disposable PostgreSQL 17. Eight analytics and monitoring tests passed with zero failures and skips. Workspace typecheck and diff checks passed.
+
+Exact next step — For M6, open the existing dashboard against an isolated fixture with retained analyses. Verify charts, insights, filters and layout with desktop and mobile browser checks.
+
+# Phase 5 M4 recurring failures · 2026-12-15
+
+Objective and completed work — VERIFIED distinct-attempt recurrence through the HTTP API. The SQL now folds edge whitespace in root causes and detects each recognized code in a diagnosis, including matches after the first code.
+
+Files changed — The [M4 report](docs/03-milestone-reports/P05-M04-RECURRING-FAILURES.md) links the query, regression test, API contract and QA. No migration changes.
+
+Commands, errors and results — All 12 migrations applied to disposable PostgreSQL 17. Seven analytics and monitoring tests passed without failures or skips. Workspace typecheck and diff checks passed.
+
+Exact next step — For M5, review the repository-health endpoint and verify its score and components for successful, failed, recurring, partially analyzed and empty histories.
+
+# Phase 5 M3 failure trends · 2026-12-15
+
+Objective and completed work — VERIFIED that daily failure counts match the pipeline totals. Added separate counts for all failures and distinct failures covered by current retained analysis.
+
+Files changed — See the [M3 milestone](docs/03-milestone-reports/P05-M03-FAILURE-TRENDS.md) for the router, regression test, API contract and QA. No migration changes.
+
+Commands, errors and results — All 12 Prisma migrations applied in disposable PostgreSQL 17. Six analytics and monitoring tests passed with zero failures and skips. Workspace typecheck and diff checks passed.
+
+Exact next step — For M4, exercise recurring-failure HTTP results against repeated roots and known codes, and verify scope and deduplication across jobs, versions and expired results.
+
+# Phase 5 M2 pipeline statistics · 2026-12-15
+
+Objective and completed work — VERIFIED the pipeline statistics endpoint against attempt, outcome, UTC window and duration definitions. Removed the redundant repository-list lookup for organization-wide pipeline statistics. Added direct HTTP regression assertions through the existing API entry point.
+
+Files changed — [M2 milestone](docs/03-milestone-reports/P05-M02-PIPELINE-STATISTICS.md) links the router, regression test, API, phase and QA records. No migration changes.
+
+Commands, errors and results — Workspace typecheck and diff check passed. Prisma deployed all 12 migrations on disposable PostgreSQL 17. Five analytics and monitoring tests passed with zero failures and skips. No test errors on the verified run.
+
+Exact next step — For M3, compare the failure-trends endpoint to pipeline failure totals and add direct HTTP checks for UTC zero-fill and retained analysis coverage.
+
+# Phase 5 M1 database verification · 2026-12-15
+
+Objective and completed work — VERIFIED the existing analytics index migration on a populated disposable PostgreSQL 17 upgrade from 11 to 12 migrations. Retain the candidate for Phase 5 review.
+
+Files and commands — [M1 report](docs/03-milestone-reports/P05-M01-ANALYTICS-DATABASE.md) captures fixture data, Prisma deploy/diff checks, fingerprints and before/after explain plans. Linked the result from the readiness and QA reports and milestone index.
+
+Errors and verification — The first scratch plan parser destructured the returned row as an array. Corrected the harness and reran with a fresh fixture. Six table fingerprints and five pipeline result sets matched, the index was ready and valid, and Prisma reported no drift. No repository application code or production database changed.
+
+Exact next step — For M2, review the existing pipeline statistics endpoint against the attempt and duration definitions. Run its disposable-database HTTP regression, including empty, failure and rerun fixtures, before changing the contract.
+
+# Phase 5 audit-only checkpoint · 2026-12-15
+
+Objective and work completed — Reconcile the committed Phase 1–4 baseline and the existing uncommitted Phase 5 candidate. Completed the [repository audit and readiness assessment](docs/phases/PHASE_5_READINESS.md) and outlined M1–M8.
+
+Files changed — The readiness report and this checkpoint. Existing implementation files and migration were preserved.
+
+Commands and results — Inspected Git refs, manifests, schemas, routes, workers, dashboard and tests. The fixture-free Node run passed 46 with ten integration skips and zero failures. Type checking, Prisma schema and Compose configuration validation passed. See the report for the verification scope. No service, schema or production changes occurred.
+
+Exact next step — With implementation authorization, compare the candidate index against the 11-migration baseline in a populated disposable PostgreSQL 17 database. Capture before/after plans and verify row counts. M2 follows the M1 review.
+
+# Phase 5 analytics · 2026-12-15
+
+Objective — Verify Phase 3 and 4, then implement tenant-scoped pipeline analytics, recurrence, health scoring and an interactive dashboard.
+
+Completed — Passed the 61-test readiness gate, implemented the dashboard and six analytics reads, and verified the 12th migration, zero drift, and 64 Node tests without skips. The performance fixture returned a seven-day overview in 115 ms with 12,000 historical attempts seeded. The Next.js and Docker dashboard builds, 390 px Chrome check and two FastAPI tests passed. The personal task, project, decision and lesson files were updated.
+
+Files, commands, errors and results — See the [milestone inventory](docs/03-milestone-reports/P05-M01-M08-ANALYTICS.md), [readiness audit](docs/phases/PHASE_5_READINESS.md), [QA report](docs/phases/PHASE_5_QA_REPORT.md), and [SES-019](docs/04-engineering-journal/sessions/SES-019-PHASE-5-ANALYTICS.md). Earlier uncommitted workflow-history files are distinguishable in the inventory.
+
+Exact next step — Review the Phase 5 diff on a dedicated branch, apply the analytics index migration to authorized staging, and compare one real repository's counts and recurring signatures against known stored attempts. Existing production rollout still requires host selection.
+
 # Production rollout preflight · 2026-12-13
 
 Resume reference — [Phase 4 handoff](docs/08-project-memory/PHASE-4-HANDOFF.md) records this conversation’s decisions, evidence and the first action for the next session.

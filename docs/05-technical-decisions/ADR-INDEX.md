@@ -22,3 +22,5 @@ Dedicated decisions for the future CI/CD pipeline, AI model, and observability s
 [ADR-011 — Local failure analysis](ADR-011-FAILURE-ANALYSIS.md)
 
 [ADR-012 — Analysis retention and log key rotation](ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md)
+
+[ADR-013 — Read-only analytics over observed attempts](ADR-013-READ-ONLY-ANALYTICS.md)

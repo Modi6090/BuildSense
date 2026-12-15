@@ -1,5 +1,5 @@
 import type { Config } from "tailwindcss";
 
 export default {
-  content: ["./app/**/*.{ts,tsx}"],
+  content: { relative: true, files: ["./app/**/*.{ts,tsx}"] },
 } satisfies Config;

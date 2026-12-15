@@ -1,5 +1,9 @@
 # Session checkpoint
 
+**2026-12-15** · [M7–M8 regression and live replay](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md). See [TASK_STATE.md](../../TASK_STATE.md) for the hosted acceptance resume point.
+
+**2026-12-15** · [SES-019](../04-engineering-journal/sessions/SES-019-PHASE-5-ANALYTICS.md) · Phase 5 analytics implemented locally after readiness. No new commit or deployment. See [TASK_STATE.md](../../TASK_STATE.md) for exact resume instructions.
+
 **2026-12-13** · [SES-018](../04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
 
 ## Earlier checkpoints

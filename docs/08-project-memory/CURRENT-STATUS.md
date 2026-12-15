@@ -1,5 +1,9 @@
 # Current status
 
+**2026-12-15** · [Phase 5 M7–M8](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md) · The prior-period comparison is implemented and local verification passed. Hosted acceptance remains open.
+
+**2026-12-15** · [Phase 5 analytics](../phases/PHASE_5.md) implemented in the working tree. The prerequisite and full Node regression passed with disposable services. The production dashboard builds and mobile browser fixture passed. See [QA](../phases/PHASE_5_QA_REPORT.md) for final verification scope.
+
 **2026-12-13** · [SES-018](../04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
 
 ## Earlier checkpoints

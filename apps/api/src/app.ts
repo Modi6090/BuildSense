@@ -15,7 +15,7 @@ export function createApp(
 
   if (githubWebhooks) app.use("/api", githubWebhooks);
   if (userAuthentication) {
-    app.use(["/api/github/connect", "/api/github/repositories", "/api/repositories"], userAuthentication);
+    app.use(["/api/github/connect", "/api/github/repositories", "/api/repositories", "/api/analytics"], userAuthentication);
   }
   if (repositories) app.use("/api", repositories);
   if (githubOAuth) app.use("/api/github", githubOAuth);

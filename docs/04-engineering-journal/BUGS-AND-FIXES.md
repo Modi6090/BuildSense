@@ -32,3 +32,7 @@ Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).
 [BUG-018 — Analysis command context](bugs/BUG-018-ANALYSIS-COMMAND-CONTEXT.md)
 
 [BUG-019 — Node exception error codes](bugs/BUG-019-NODE-ERROR-CODE.md)
+
+[BUG-020 — Worker QA retry and startup races](bugs/BUG-020-WORKER-QA-RACES.md)
+
+[BUG-021 — Local dashboard API and hostname recovery](bugs/BUG-021-LOCAL-DASHBOARD-API.md)

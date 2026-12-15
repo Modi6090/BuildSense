@@ -72,3 +72,26 @@ Lists accept page starting at 1 and perPage from 1 through 100, default 30. Resu
 [Activation and scope](phases/PHASE_4.md#activation)
 
 An expired Actions log retains its metadata with logStatus expired. Its encrypted bytes are cleared. An expired analysis is removed, so its analysis endpoint returns 404 when no retained version exists. The expiry marker prevents automatic regeneration.
+
+## Phase 5 analytics
+
+Use GET under `/api/analytics` as an organization administrator through Clerk or the configured trusted gateway. The dashboard proxies the same paths. All responses use `Cache-Control: no-store`. The API uses the authenticated organization, including when no repository filter is set.
+
+Pass inclusive UTC `from` and `to` as `YYYY-MM-DD` together. The default is the last 30 UTC days including today. The maximum is 90 days and future end dates are rejected. Optionally supply `repositoryId` with one active repository connection UUID. A malformed or repeated parameter returns 400, missing organization authorization returns 403, and an inaccessible or disconnected filter returns 404. Empty authorized ranges return 200 with zero counts, null rates/scores where applicable, and empty insight lists.
+
+| Suffix | Result alongside the applied `filter` |
+| --- | --- |
+| `/overview` | Active repository options, execution totals, UTC daily series, health, failure categories, recurring patterns and up to eight recent insights. Accepts `compare=previous`. |
+| `/pipelines` | Attempt totals, decisive success rate, mean and P95 duration and sample count, plus daily attempts, successes, failures and success rate |
+| `/failure-trends` | Daily failed-attempt counts, total failed attempts, distinct analyzed failed attempts and analyzed categories |
+| `/repository-health` | Repository scores and component rates, completed and failed attempts and analysis coverage |
+| `/recurring-failures` | Category counts, up to 30 root-cause frequencies, and up to 30 recurring root or code signatures with preventive guidance |
+| `/insights` | Up to eight recent retained diagnoses, one per failed attempt, with repository and run IDs, category, root cause and optional advisory recommendation |
+
+Rates are fractions from 0 to 1. Health scores are integers from 0 to 100. Duration metrics are in seconds. The daily series includes zero-count dates. Category counts and pattern counts can overlap across groups. The API projects diagnosis summaries and recommendations without log content, OAuth data, model examples, evidence text or digests. See the [metric definitions and health formula](phases/PHASE_5.md#metrics).
+
+On `/overview`, `compare=previous` adds `comparison.filter` and `comparison.totals`. The previous period ends one UTC day before the current start date and contains the same number of calendar days. Both periods use the same repository filter, tenant and database snapshot. An empty prior range has zero counts and null success or duration metrics. Other comparison values, repeated flags and comparison requests on other routes return 400.
+
+On `/failure-trends`, `failedAttempts` equals the sum of `daily[].failed`. `analyzedFailedAttempts` counts distinct failed attempts with at least one completed retained analysis selected for the job's current digest. An analyzed attempt can contribute to multiple category counts.
+
+On `/recurring-failures`, each pattern is scoped to one repository and category. The threshold is two distinct failed attempts sharing a normalized cause or a recognized error code. Repeated mentions of a code count once per attempt for that pattern.

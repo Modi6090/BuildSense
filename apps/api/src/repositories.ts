@@ -1,3 +1,4 @@
+import { analyticsRouter } from "./analytics.ts";
 import { failureAnalysisRouter } from "./failure-analysis.ts";
 import { monitoringRouter } from "./monitoring.ts";
 import { hookManager } from "./hook-manager.ts";
@@ -68,7 +69,10 @@ export function createRepositoryRouter(
   }
 
   const hooks = management && hookManager(management.db, management.origin, management.key, gitHubAccess, fetcher);
-  if (management) router.use("/repositories/:id/monitoring", authorize, failureAnalysisRouter(management.db), monitoringRouter(management.db));
+  if (management) {
+    router.use("/analytics", authorize, analyticsRouter(management.db));
+    router.use("/repositories/:id/monitoring", authorize, failureAnalysisRouter(management.db), monitoringRouter(management.db));
+  }
   if (hooks) {
     void hooks.reconcile().catch(() => console.error("Webhook reconciliation unavailable"));
     router.get("/repositories", authorize, async (_request, response) => {

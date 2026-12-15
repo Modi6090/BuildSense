@@ -13,3 +13,7 @@ The GitHub integration uses a private API upstream behind an external, membershi
 | Flows | [Architecture diagrams](ARCHITECTURE-DIAGRAMS.md) |
 
 The current delivery path runs from GitHub to the [verified webhook intake](WEBHOOK-ARCHITECTURE.md), PostgreSQL receipt, [BullMQ dispatcher and worker](QUEUE-AND-WORKER.md), and persisted workflow state. Analysis remains planned for [Phase 3](../02-development-phases/PHASE-03-CI-CD-ANALYSIS.md).
+
+## Phase 5 analytics
+
+Analytics flows from the organization-authorized dashboard through the Express API to set-based PostgreSQL reads of existing attempt and analysis records. GitHub collection, queue processing and model inference remain with the existing workers. The [Phase 5 report](../phases/PHASE_5.md#architecture) diagrams the read path.

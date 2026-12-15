@@ -48,3 +48,9 @@ The [additive migration](../packages/database/prisma/migrations/20261213020000_f
 ## Log lifecycle
 
 The [log lifecycle migration](../packages/database/prisma/migrations/20261213030000_log_lifecycle/migration.sql) stores the log key ID and an analysis expiry marker. Legacy null key IDs remain readable with the legacy key. See the [runbook](runbooks/LOG-LIFECYCLE.md) for expiry, mixed-key rollover and restore.
+
+## Phase 5 analytics
+
+The [analytics index migration](../packages/database/prisma/migrations/20261215000000_analytics_attempt_window/migration.sql) adds a PostgreSQL concurrent expression index for organization, `COALESCE(started_at, github_created_at, created_at)`, and repository. No tables, columns, stored aggregates or backfills are introduced. Prisma does not model expression indexes in its schema. Verify index presence and validity in PostgreSQL and verify use with an explain plan.
+
+The [query implementation](../apps/api/src/analytics-queries.ts) scopes attempts to active organization repositories and joins jobs and analyses on their composite identifiers. It uses the Phase 4 identity index to select the newest version for the current job digest. Production migration should use the existing release process. Check for an invalid index after any interrupted concurrent creation before retrying the migration. Analytics is read-only and follows current retention.

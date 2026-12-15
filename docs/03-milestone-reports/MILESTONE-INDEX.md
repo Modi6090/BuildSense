@@ -17,3 +17,21 @@ Create new reports with the [milestone template](../templates/MILESTONE-TEMPLATE
 [P03-M01 through M06 — Actions monitoring](P03-M01-M06-MONITORING.md)
 
 [P04-M01 through M08 — Failure analysis](P04-M01-M08-FAILURE-ANALYSIS.md)
+
+[P05-M01 through M08 — Intelligent failure insights and analytics](P05-M01-M08-ANALYTICS.md)
+
+[P05-M01 — Populated analytics database upgrade verification](P05-M01-ANALYTICS-DATABASE.md)
+
+[P05-M02 — Pipeline statistics API](P05-M02-PIPELINE-STATISTICS.md)
+
+[P05-M03 — Failure trends](P05-M03-FAILURE-TRENDS.md)
+
+[P05-M04 — Recurring failure detection](P05-M04-RECURRING-FAILURES.md)
+
+[P05-M05 — Repository health scoring](P05-M05-REPOSITORY-HEALTH.md)
+
+[P05-M06 — Analytics dashboard browser verification](P05-M06-ANALYTICS-DASHBOARD.md)
+
+[P05-M07 — Prior period comparison](P05-M07-PERIOD-COMPARISON.md)
+
+[P05-M08 — Integration and QA](P05-M08-INTEGRATION-AND-QA.md)

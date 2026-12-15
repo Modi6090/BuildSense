@@ -40,3 +40,5 @@ Use the [session template](../templates/SESSION-TEMPLATE.md) after significant i
 2026-12-13 · [SES-017](sessions/SES-017-PHASE-4-RELEASE-REHEARSAL.md) · VERIFIED commit b90bed7 and a successful local backup and encrypted-keyring rehearsal. Two fresh local compiler and assertion failures returned useful model examples that passed the original commands, although the diagnoses were generic and both calls exceeded the default deadline. Deployment-specific storage and broader live GitHub quality checks remain open.
 
 2026-12-13 · [SES-018](sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
+
+[SES-019 — Intelligent Failure Insights & Analytics](sessions/SES-019-PHASE-5-ANALYTICS.md)
