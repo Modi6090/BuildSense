@@ -6,3 +6,6 @@ onlyBuiltDependencies:
   - "@prisma/engines"
   - "msgpackr-extract"
   - "prisma"
+overrides:
+  "next>postcss": "8.5.34"
+  "bullmq>semver": "7.8.6"

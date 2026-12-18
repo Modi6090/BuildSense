@@ -3,9 +3,10 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { performance } from "node:perf_hooks";
 import { test } from "node:test";
-import { PrismaClient } from "@devopsai/database";
-import type { AnalyticsOverview, RepositoryHealth } from "@devopsai/shared";
+import { Prisma, PrismaClient } from "@devopsai/database";
+import type { AnalyticsOverview, RepositoryHealth, RecurringFailureInvestigation } from "@devopsai/shared";
 import { analyticsWindow, datesInWindow, executionStats, previousAnalyticsWindow, repositoryHealth } from "./analytics-metrics.ts";
+import { recurringAttemptsQuery } from "./analytics-queries.ts";
 import { createApp } from "./app.ts";
 import { createRepositoryRouter } from "./repositories.ts";
 import { createRepositoryStore } from "./repository-store.ts";
@@ -301,7 +302,7 @@ test("analytics HTTP reads aggregate observed attempts, deduplicate analyses and
       assert.deepEqual(limited.categories, [{ category: "compilation", failedAttempts: 1 }]);
     });
 
-    await t.test("recurring failures deduplicate attempts, detect secondary codes and respect retained scope", async () => {
+    await t.test("recurring failures deduplicate attempts, detect secondary codes and respect retained scope", async recurringTest => {
       const range = "from=2026-05-24&to=2026-05-28";
       const query = range + "&repositoryId=" + primary.id;
       async function patterns(params: string, organization = tenant) {
@@ -319,6 +320,13 @@ test("analytics HTTP reads aggregate observed attempts, deduplicate analyses and
       await analyze(earlier, 3n, { rootCause: "ERR_PNPM_FETCH_500 followed by ECONNRESET and ECONNRESET" });
       const laterRoot = await analyze(later, 1n, { rootCause: root });
       const laterCodes = await analyze(later, 2n, { rootCause: "ENOTFOUND followed by ECONNRESET" });
+      const nullRoot = await analyze(earlier, 4n);
+      await db.failureAnalysis.updateMany({ where: { jobId: nullRoot.id }, data: { result: { rootCause: null } } });
+      await analyze(earlier, 5n, { rootCause: "  \t  " });
+      await db.failureAnalysis.updateMany({ where: { jobId: retainedWithExpiredLog.id, inputDigest: "current", version: 2 },
+        data: { result: { rootCause: root, explanation: "Retained diagnosis", evidence: [{ line: 42, text: "fixture evidence", step: "Compile" }],
+          fixes: [{ recommendation: "Run the typecheck", verification: "Run CI" }] } } });
+
 
       await analyze(await run(quiet, 25, 20n, "failure"), 1n, { rootCause: root });
       await analyze(await run(crossTenant, 25, 20n, "failure"), 1n, { rootCause: root });
@@ -339,6 +347,73 @@ test("analytics HTTP reads aggregate observed attempts, deduplicate analyses and
       assert.deepEqual((await patterns(range + "&repositoryId=" + quiet.id)).recurring, []);
       assert.deepEqual((await patterns(range, otherTenant)).recurring, []);
       assert.equal((await get("recurring-failures?" + range + "&repositoryId=" + disconnected.id)).status, 404);
+
+      await recurringTest.test("investigation matches summary signatures, pages attempts and returns current retained jobs", async () => {
+        const params = new URLSearchParams({ from: "2026-05-24", to: "2026-05-28",
+          repositoryId: primary.id, category: "compilation", kind: "root_cause", signature: root });
+        const endpoint = "recurring-failures/attempts?";
+        async function detail(overrides: Record<string, string> = {}): Promise<RecurringFailureInvestigation> {
+          const query = new URLSearchParams(params);
+          for (const [key, value] of Object.entries(overrides)) query.set(key, value);
+          const response = await get(endpoint + query);
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get("Cache-Control"), "no-store");
+          return response.json();
+        }
+        assert.equal((await fetch(base + endpoint + params)).status, 403);
+        for (const field of ["repositoryId", "category", "kind", "signature"]) {
+          const missing = new URLSearchParams(params);
+          missing.delete(field);
+          assert.equal((await get(endpoint + missing)).status, 400);
+        }
+        for (const [key, value] of Object.entries({
+          repositoryId: "bad", category: "invalid", kind: "other", signature: "x".repeat(701),
+          page: "0", perPage: "101", from: "2026-02-30", to: "9999-01-01", organizationId: tenant,
+        })) {
+          const invalid = new URLSearchParams(params);
+          invalid.set(key, value);
+          assert.equal((await get(endpoint + invalid)).status, 400);
+        }
+        for (const id of [crossTenant.id, disconnected.id, randomUUID()]) {
+          const unavailable = new URLSearchParams(params);
+          unavailable.set("repositoryId", id);
+          assert.equal((await get(endpoint + unavailable)).status, 404);
+        }
+        assert.equal((await get(endpoint + params + "&signature=other")).status, 400);
+        const result = await detail({ perPage: "1" });
+        assert.equal(result.total, 2);
+        assert.equal(result.firstOccurredAt, "2026-05-24T10:00:00.000Z");
+        assert.equal(result.lastOccurredAt, "2026-05-25T10:00:00.000Z");
+        assert.equal(result.nextPage, 2);
+        assert.deepEqual(result.items.map(item => item.id), [later.id]);
+        assert.deepEqual(result.items[0].jobs.map(job => job.id), [laterRoot.id]);
+        const second = await detail({ perPage: "1", page: "2", signature: "compiler   FOUND TS4321" });
+        assert.equal(second.nextPage, null);
+        assert.equal(second.items[0].id, earlier.id);
+        assert.equal(second.items[0].jobs.length, 2);
+        assert.ok(second.items[0].jobs.every(job => job.analysis.version === 2));
+        assert.doesNotMatch(JSON.stringify(second), /hidden-encrypted|hidden-oauth|Stale analysis|inputDigest/);
+        const beyond = await detail({ page: "3", perPage: "1" });
+        assert.equal(beyond.total, 2);
+        assert.deepEqual(beyond.items, []);
+        assert.equal((await detail({ kind: "error_code", signature: "econnreset" })).items[0].jobs[0].id, laterCodes.id);
+        const nonrecurring: Record<string, string>[] = [{ signature: "Compiler" }, { signature: "x' OR 1=1 --" }, { signature: "ENOTFOUND", kind: "error_code" },
+          { repositoryId: quiet.id }, { from: "2026-05-25" }];
+        for (const overrides of nonrecurring) {
+          assert.equal((await detail(overrides)).total, 0);
+        }
+        await db.workflowJob.update({ where: { id: retainedWithExpiredLog.id }, data: { logStatus: "expired", encryptedLog: null } });
+        const expired = (await detail()).items[1].jobs[0];
+        assert.equal(expired.logStatus, "expired");
+        assert.deepEqual(expired.analysis.evidence, [{ line: 42, text: "fixture evidence", step: "Compile" }]);
+        assert.equal(expired.analysis.fixes?.[0].recommendation, "Run the typecheck");
+        await db.failureAnalysis.create({ data: {
+          organizationId: tenant, repositoryId: primary.id, runId: later.id, jobId: laterRoot.id,
+          inputDigest: "current", version: 3, status: "pending",
+        } });
+        assert.equal((await detail()).total, 0);
+        await db.failureAnalysis.deleteMany({ where: { jobId: laterRoot.id, version: 3 } });
+      });
 
       await db.workflowJob.update({ where: { id: retainedWithExpiredLog.id }, data: { logStatus: "expired", encryptedLog: null } });
       assert.deepEqual(await patterns(query), scoped);
@@ -472,6 +547,45 @@ test("analytics HTTP reads aggregate observed attempts, deduplicate analyses and
     const scale = await overview(dateQuery);
     t.diagnostic(`Overview for 12,000 added historical attempts returned in ${Math.round(performance.now() - started)} ms on the test host`);
     assert.ok(scale.totals.attempts > 100);
+    await db.$executeRaw`
+      INSERT INTO workflow_jobs (id, organization_id, repository_id, run_id, github_job_id, name,
+        status, conclusion, url, log_status, digest)
+      SELECT gen_random_uuid(), organization_id, repository_id, id, 1, 'fixture tests',
+        'completed', 'failure', 'fixture', 'expired', 'scale-digest'
+      FROM workflow_runs WHERE organization_id = ${tenant}::uuid AND repository_id = ${primary.id}::uuid
+        AND github_run_id >= 101 AND github_run_id <= 1100
+    `;
+    await db.$executeRaw`
+      UPDATE workflow_runs SET conclusion = 'failure'
+      WHERE organization_id = ${tenant}::uuid AND repository_id = ${primary.id}::uuid
+        AND github_run_id BETWEEN 101 AND 1100
+    `;
+    await db.$executeRaw`
+      INSERT INTO failure_analyses (id, organization_id, repository_id, run_id, job_id, input_digest,
+        version, status, category, confidence, result, completed_at)
+      SELECT gen_random_uuid(), organization_id, repository_id, run_id, id, digest, 1,
+        'completed', 'test', 0.8, '{"rootCause":"Scale fixture assertion"}'::jsonb, CURRENT_TIMESTAMP
+      FROM workflow_jobs WHERE organization_id = ${tenant}::uuid AND digest = 'scale-digest'
+    `;
+    await db.$executeRaw`ANALYZE workflow_runs`;
+    await db.$executeRaw`ANALYZE workflow_jobs`;
+    await db.$executeRaw`ANALYZE failure_analyses`;
+    const window = analyticsWindow({ from: "2026-02-11", to: "2026-05-10", repositoryId: primary.id })!;
+    const investigationPlan = await db.$queryRaw<{ "QUERY PLAN": string }[]>(Prisma.sql`
+      EXPLAIN (ANALYZE, BUFFERS) ${recurringAttemptsQuery({ ...window, organizationId: tenant },
+        { category: "test", kind: "root_cause", signature: "Scale fixture assertion" }, 1, 10)}
+    `);
+    t.diagnostic(investigationPlan.map(row => row["QUERY PLAN"]).join("\n"));
+    const investigationStart = performance.now();
+    const response = await get("recurring-failures/attempts?from=2026-02-11&to=2026-05-10&repositoryId=" +
+      primary.id + "&category=test&kind=root_cause&signature=Scale+fixture+assertion&perPage=10");
+    assert.equal(response.status, 200);
+    const investigation: RecurringFailureInvestigation = await response.json();
+    t.diagnostic(`Investigation returned ${investigation.items.length} of ${investigation.total} matching attempts in ${Math.round(performance.now() - investigationStart)} ms with 12,000 historical attempts and 1,000 retained analyses`);
+    assert.ok(investigation.total > 400);
+    assert.equal(investigation.items.length, 10);
+    assert.equal(investigation.nextPage, 2);
+
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
     await db.failureAnalysis.deleteMany({ where: scope });

@@ -11,3 +11,5 @@
 The numbered list above records the original plan. Phase 2 delivered OAuth, repository management and reliable workflow webhooks. [Phase 3](phases/PHASE_3.md) adds discovery, attempt monitoring and protected log excerpts. Live staging acceptance passed with the connected OAuth app on a failed job. [Phase 4](phases/PHASE_4.md) implements redacted evidence selection and opt-in advisory AI analysis. A GitHub App remains an optional identity migration.
 
 [Phase 5](phases/PHASE_5.md) adds intelligent failure insights and analytics over stored workflow attempts and retained Phase 4 analyses.
+
+[Phase 8](phases/PHASE_8.md) adds drill-through from recurring signatures to affected attempts and retained job evidence. Phase 6 and 7 specifications remain undefined in repository history.

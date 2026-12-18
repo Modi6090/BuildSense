@@ -9,6 +9,9 @@ DevOpsAI is a GitHub Actions failure investigation platform in development. The 
 - **Managed webhooks.** [Set a stable HTTPS origin](docs/GITHUB_OAUTH.md#automatic-setup) to provision, verify, retry and remove repository hooks from the dashboard.
 - **Workflow ingestion.** The API verifies webhook signatures and stores each GitHub delivery and its workflow run attempt in PostgreSQL. Duplicate delivery IDs reuse the existing receipt.
 - **Durable processing.** The worker dispatches persisted receipts to BullMQ on Redis and records processing outcomes. It supports retries, recovery after interruptions, and graceful shutdown.
+- **Failure analysis.** Opt-in collection and analysis retain encrypted job excerpts, redacted evidence, current-digest diagnosis versions and advisory remediation.
+- **Pipeline analytics.** [Phase 5](docs/phases/PHASE_5.md) provides pipeline outcomes, failure trends, recurrence, repository health and prior-period comparison.
+- **Recurring failure investigation.** [Phase 8](docs/phases/PHASE_8.md) links recurring signatures to affected workflow attempts, matching jobs, retained diagnosis and redacted evidence, with filters and pagination. See the [QA handoff](docs/phases/PHASE_8_QA_REPORT.md) for local verification and outstanding hosted acceptance.
 
 Phase 2 has passed local verification with mocked GitHub responses, signed fixtures, PostgreSQL, and Redis. Live signed delivery and redelivery passed. [Monitoring activation](docs/phases/PHASE_3.md#activation) requires a migration, an independent storage key and an account authorized to read job logs. The connected OAuth app passed live staging acceptance against a failed Actions job. See the [Phase 2 QA report](docs/PHASE_2_QA_REPORT.md#current-phase-2-verification).
 
@@ -86,6 +89,8 @@ Configure the [repository webhook](docs/GITHUB_OAUTH.md#configure-a-repository-w
 For host-run integration, load the API and worker settings with Node's `--env-file` flag and use loopback PostgreSQL and Redis URLs. Use separate ports when running host and Compose applications concurrently.
 
 ## Verification
+
+Run the isolated PostgreSQL and Redis regression with `bash infrastructure/docker/verify-local.sh full` from the repository root. Use `bash infrastructure/docker/release-smoke.sh` for a disposable six-service Compose health check. Run `node apps/dashboard/tests/investigation-browser.mjs` with Chrome installed for the local browser regression.
 
 ```sh
 pnpm typecheck

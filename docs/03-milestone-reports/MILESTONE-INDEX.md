@@ -35,3 +35,5 @@ Create new reports with the [milestone template](../templates/MILESTONE-TEMPLATE
 [P05-M07 — Prior period comparison](P05-M07-PERIOD-COMPARISON.md)
 
 [P05-M08 — Integration and QA](P05-M08-INTEGRATION-AND-QA.md)
+
+[P08-M01 through M08 — Recurring failure investigation](P08-M01-M08-INVESTIGATION.md)

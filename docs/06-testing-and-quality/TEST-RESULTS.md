@@ -15,3 +15,5 @@ The documentation-only session did not rerun Python, container startup, or migra
 ## Phase 2 Milestones 4–6
 
 See the [current Phase 2 QA matrix](../PHASE_2_QA_REPORT.md#current-phase-2-verification) for the local full-pipeline results, security audit findings and live-provider blocker. This run supersedes the baseline report for implemented runtime behavior.
+
+2026-12-18 · [Phase 8 QA](../phases/PHASE_8_QA_REPORT.md) · VERIFIED final Node regression 71/71 without skips, Python 2/2, 12 migrations and zero drift, Chrome, typecheck, Next.js and Docker builds. Hosted staging BLOCKED. Dependency audit retains three Prisma configuration-tooling high advisories.

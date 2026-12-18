@@ -42,3 +42,5 @@ Use the [session template](../templates/SESSION-TEMPLATE.md) after significant i
 2026-12-13 · [SES-018](sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
 
 [SES-019 — Intelligent Failure Insights & Analytics](sessions/SES-019-PHASE-5-ANALYTICS.md)
+
+2026-12-18 · [SES-020 — Phase 8 investigation](sessions/SES-020-PHASE-8-INVESTIGATION.md) · Tenant-scoped, database-paged matching attempts and retained diagnosis view, local QA, targeted dependency security patches.

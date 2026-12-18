@@ -17,3 +17,11 @@ The Phase 4 worker authenticates the log envelope and verifies its digest before
 [Phase 4 architecture decision](05-technical-decisions/ADR-011-FAILURE-ANALYSIS.md)
 
 The [production retention and key rotation decision](05-technical-decisions/ADR-012-ANALYSIS-RETENTION-AND-KEY-ROTATION.md) sets expiry periods and a staged key rollover. Worker expiry and mixed-key support are opt-in. The [log lifecycle runbook](runbooks/LOG-LIFECYCLE.md) covers deployment, backup lifecycle, restore testing and key retirement.
+
+## Phase 8 investigation review
+
+The investigation route is mounted behind the same verified Clerk admin or trusted gateway resolver as Phase 5. Repository ownership and active status are queried inside the repeatable-read transaction. The shared signature query scopes runs, jobs and analysis versions using composite tenant relationships and the current digest. Pagination and date bounds apply before response construction. The API explicitly selects diagnosis and evidence fields from retained redacted results, never encrypted log bytes or OAuth material. The dashboard renders strings as React text, including remediation examples and evidence, and uses a fixed GitHub origin for attempt links. The investigation page uses a no-referrer policy. Treat the signature and evidence as private application data and exclude query strings from external access logs.
+
+Production HTTPS, ingress rate limiting, deployment-specific key custody, the Clerk session and app OAuth acceptance require a designated environment. The local feature has a 15-second transaction timeout and bounded pages and date ranges. A live hosted load test remains pending. See [Phase 8](phases/PHASE_8.md) and the [handoff](phases/PHASE_8_QA_REPORT.md).
+
+The 2026-12-18 registry audit triggered a targeted Next.js 15 patch and scoped same-major PostCSS and semver overrides. The follow-up audit reports three high advisories in Prisma configuration tooling, zero moderate and zero critical. The newest 6.19.x Prisma configuration package listed by the registry still pins deepmerge-ts 7.1.5 and Effect 3.21.0, so an upstream patch alone cannot clear the entire finding set. See the [QA report](phases/PHASE_8_QA_REPORT.md#10-security-findings-and-fixes) for the applicability review and references.

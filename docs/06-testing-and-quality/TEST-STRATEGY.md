@@ -35,3 +35,9 @@ docker compose --env-file .env.example --profile app config --quiet
 ```
 
 Set `PHASE2_TEST_POSTGRES_URL` and `PHASE2_TEST_REDIS_URL` to fixture endpoints beforehand. Give repeated integration runs separate Redis databases or fresh instances. BullMQ keeps a queue-wide stalled-check timer even after a process exits. Running without test URLs skips database-dependent tests. The CI definition runs the opt-in suite after smoke-stack migrations.
+
+## Phase 8
+
+The recurring-signature HTTP regression uses the existing disposable-database analytics fixture. It tests matching roots and secondary error codes, multi-job deduplication, reruns, current versions and digests, null/empty roots, expiry, tenant and repository access, validation, and database pagination. It also seeds retained history and captures `EXPLAIN (ANALYZE, BUFFERS)` for the actual detail query.
+
+From the repository root, run `node apps/dashboard/tests/investigation-browser.mjs` with Google Chrome and Node 24. This launches an isolated copy of the dashboard against a synthetic API via Next.js rewrites, exercises actual page components with a fixture authentication shell, and removes the temporary copy. Hosted Clerk and GitHub OAuth acceptance needs authorized sessions.

@@ -36,3 +36,9 @@ Use the [bug report template](../templates/BUG-REPORT-TEMPLATE.md).
 [BUG-020 — Worker QA retry and startup races](bugs/BUG-020-WORKER-QA-RACES.md)
 
 [BUG-021 — Local dashboard API and hostname recovery](bugs/BUG-021-LOCAL-DASHBOARD-API.md)
+
+- [BUG-022 — Investigation route stub](bugs/BUG-022-PHASE-8-STUB.md)
+- [BUG-023 — Compose analysis environment](bugs/BUG-023-COMPOSE-ANALYSIS-ENV.md)
+- [BUG-024 — Nested test context](bugs/BUG-024-INVESTIGATION-TEST-CONTEXT.md)
+- [BUG-025 — Dependency advisories](bugs/BUG-025-DEPENDENCY-ADVISORIES.md)
+- [BUG-026 — Default Compose environment](bugs/BUG-026-DEFAULT-COMPOSE-ENV.md)

@@ -1,5 +1,7 @@
 # Current status
 
+**2026-12-18** · [Phase 8](../phases/PHASE_8.md) investigation implemented with 71-test local regression, patched dependency builds and browser QA. Hosted acceptance and residual Prisma config advisories remain open. See [final QA](../phases/PHASE_8_QA_REPORT.md).
+
 **2026-12-15** · [Phase 5 M7–M8](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md) · The prior-period comparison is implemented and local verification passed. Hosted acceptance remains open.
 
 **2026-12-15** · [Phase 5 analytics](../phases/PHASE_5.md) implemented in the working tree. The prerequisite and full Node regression passed with disposable services. The production dashboard builds and mobile browser fixture passed. See [QA](../phases/PHASE_5_QA_REPORT.md) for final verification scope.

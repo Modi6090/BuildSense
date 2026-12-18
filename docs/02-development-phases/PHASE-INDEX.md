@@ -9,3 +9,5 @@
 | [05 Intelligent failure insights and analytics](../phases/PHASE_5.md) | Execution history, recurring failures, repository health and dashboard | Implemented locally. See readiness and QA status. |
 
 The numbering follows the active project checkpoint. The [original roadmap](../ROADMAP.md) ordered native identity and a GitHub App ahead of integration. The implemented OAuth architecture uses an external gateway and a GitHub OAuth App. See the [milestone index](../03-milestone-reports/MILESTONE-INDEX.md).
+
+Phase 6 and Phase 7 have no phase definitions in the audited repository history. [Phase 8 investigation](../phases/PHASE_8.md) is the current implementation and verification scope.

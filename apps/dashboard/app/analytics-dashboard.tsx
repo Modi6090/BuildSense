@@ -170,7 +170,11 @@ function DashboardResults({ data }: { data: AnalyticsOverview }) {
               <tbody className="divide-y divide-slate-100">
                 {data.recurring.map(pattern => <tr key={JSON.stringify([pattern.repositoryId, pattern.category, pattern.kind, pattern.signature])}>
                   <td className="w-2/5 break-words p-3 align-top [overflow-wrap:anywhere]">
-                    <div className="font-medium">{pattern.signature}</div>
+                    <a className="font-medium underline focus-visible:outline focus-visible:outline-2" href={"/investigation?" + new URLSearchParams({
+                      repositoryId: pattern.repositoryId, from: data.filter.from, to: data.filter.to,
+                      category: pattern.category, kind: pattern.kind, signature: pattern.signature,
+                      returnRepositoryId: data.filter.repositoryId ?? "", compare: data.comparison ? "previous" : "",
+                    })}>{pattern.signature}</a>
                     <div className="mt-1 text-xs text-slate-600">{titles.get(pattern.repositoryId)} · {pattern.category} · {pattern.kind.replace("_", " ")}</div>
                   </td>
                   <td className="p-3 align-top tabular-nums">{count.format(pattern.failedAttempts)}</td>
@@ -197,10 +201,13 @@ function DashboardResults({ data }: { data: AnalyticsOverview }) {
   );
 }
 
-export function AnalyticsDashboard() {
-  const [filters, setFilters] = useState(initialFilters);
-  const [compare, setCompare] = useState(false);
-  const [query, setQuery] = useState({ search: "", revision: 0 });
+export function AnalyticsDashboard({ initialSearch = "" }: { initialSearch?: string }) {
+  const params = new URLSearchParams(initialSearch);
+  const [filters, setFilters] = useState<Filters>({
+    ...initialFilters, from: params.get("from") ?? "", to: params.get("to") ?? "", repositoryId: params.get("repositoryId") ?? "",
+  });
+  const [compare, setCompare] = useState(params.get("compare") === "previous");
+  const [query, setQuery] = useState({ search: initialSearch, revision: 0 });
   const [repositories, setRepositories] = useState<AnalyticsRepository[]>([]);
   const [data, setData] = useState<AnalyticsOverview>();
   const [error, setError] = useState("");

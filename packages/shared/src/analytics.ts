@@ -62,3 +62,58 @@ export type AnalyticsOverview = {
   recurring: FailurePattern[];
   insights: FailureInsight[];
 };
+
+export type RecurringFailureSelection = Pick<FailurePattern, "category" | "kind" | "signature">;
+
+export type InvestigationEvidence = { line: number; text: string; step: string | null };
+export type InvestigationFix = {
+  recommendation: string;
+  rationale?: string | null;
+  location?: string | null;
+  example?: string | null;
+  risk?: string | null;
+  verification?: string | null;
+};
+
+export type InvestigationJob = {
+  id: string;
+  name: string;
+  logStatus: string;
+  truncated: boolean | null;
+  analysis: {
+    id: string;
+    version: number;
+    completedAt: string | null;
+    confidence: number | null;
+    rootCause: string | null;
+    explanation: string | null;
+    fixes: InvestigationFix[] | null;
+    evidence: InvestigationEvidence[] | null;
+    relatedErrors: InvestigationEvidence[] | null;
+  };
+};
+
+export type InvestigationAttempt = {
+  id: string;
+  githubRunId: string;
+  runAttempt: number;
+  workflowName: string | null;
+  branch: string | null;
+  status: string;
+  conclusion: string | null;
+  occurredAt: string;
+  jobs: InvestigationJob[];
+};
+
+export type RecurringFailureInvestigation = {
+  filter: AnalyticsFilter;
+  repository: AnalyticsRepository;
+  pattern: RecurringFailureSelection;
+  total: number;
+  firstOccurredAt: string | null;
+  lastOccurredAt: string | null;
+  page: number;
+  perPage: number;
+  nextPage: number | null;
+  items: InvestigationAttempt[];
+};

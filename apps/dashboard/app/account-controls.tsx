@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import { WebhookControls } from "./webhook-controls";
 import { OrganizationSwitcher, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 
-export function AccountControls({ dashboardOrigin }: { dashboardOrigin?: string }) {
+export function AccountControls({ dashboardOrigin, children, initialSearch }: { dashboardOrigin?: string; children?: ReactNode; initialSearch?: string }) {
   useEffect(() => {
     if (!dashboardOrigin || location.origin === dashboardOrigin) return;
     const target = new URL(dashboardOrigin);
@@ -31,10 +32,10 @@ export function AccountControls({ dashboardOrigin }: { dashboardOrigin?: string 
           </a>
         )}
       </div>
+      {children && (!orgId || orgRole !== "org:admin") && <p role="alert">Select an organization where you are an administrator.</p>}
       {orgId && orgRole === "org:admin" && (
         <div key={orgId} className="space-y-8">
-          <AnalyticsDashboard />
-          <WebhookControls />
+          {children ?? <><AnalyticsDashboard initialSearch={initialSearch} /><WebhookControls /></>}
         </div>
       )}
     </div>

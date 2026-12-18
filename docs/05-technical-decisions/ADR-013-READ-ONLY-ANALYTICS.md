@@ -15,3 +15,9 @@ Precomputed counters or materialized views would accelerate repeated reads at hi
 Semantic clustering could group differently worded causes but would add model cost and introduce uncertain merges. Exact normalization and a limited code vocabulary favor reproducible counts and straightforward investigation.
 
 See the [scoring formula](../phases/PHASE_5.md#repository-health-formula) and [database reference](../DATABASE.md#phase-5-analytics).
+
+## Phase 8 extension (2026-12-18)
+
+Reuse the normalized signature CTE for both analytics summary and investigation detail. Count persisted attempt UUIDs with the existing category and version semantics, compute the full-range count and first/latest occurrence in SQL, and select the requested page before constructing job evidence. This preserves the relationship between summary counts and the investigation and avoids per-attempt database round trips. The investigation page uses the existing Clerk shell, proxy and retained diagnosis data. No additional schema or service is required.
+
+Alternative: a distinct materialized investigation table would add synchronization and retention obligations. Use read-only queries and measure their actual execution plan before considering a rollup.

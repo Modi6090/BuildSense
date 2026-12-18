@@ -19,3 +19,9 @@ The [original issue log](../ISSUES.md) preserves earlier environment observation
 - Results use a 90-day maximum query window and active repository connections. Large-tenant query latency and deployment-host model quality need staging measurements. The [Phase 5 QA report](../phases/PHASE_5_QA_REPORT.md) records the scope of local verification.
 
 A stopped local API previously surfaced a JSON parser error in repository webhooks. See [BUG-021](../04-engineering-journal/bugs/BUG-021-LOCAL-DASHBOARD-API.md) for recovery and the signed-in verification boundary.
+
+## Phase 8 (2026-12-18)
+
+- Hosted Phase 5/8 acceptance requires a designated HTTPS staging URL, Clerk organization administrator and app-owned GitHub authorization. The checkout callback is loopback.
+- The post-fix production package audit reports three high advisories in the Prisma configuration dependency chain (Effect and deepmerge-ts). See [security review and upstream links](../phases/PHASE_8_QA_REPORT.md#10-security-findings-and-fixes). Production ingress and release environment remain unverified.
+- Phase 6 and Phase 7 definitions are absent from the visible repository history.

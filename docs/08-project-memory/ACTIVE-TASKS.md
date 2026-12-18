@@ -1,5 +1,7 @@
 # Active tasks
 
+**2026-12-18** · [Phase 8 QA](../phases/PHASE_8_QA_REPORT.md) · Review working-tree candidate and remaining Prisma advisory risk; hosted acceptance BLOCKED on target and authorized sessions.
+
 **2026-12-13** · [SES-018](../04-engineering-journal/sessions/SES-018-PRODUCTION-ROLLOUT-PREFLIGHT.md) · VERIFIED release candidate af9ff6a built and passed migration and health checks in isolated Compose. No production destination is configured in the checkout. Next confirm the deployment host and verify its backup and secrets, then perform cutover.
 
 ## Earlier checkpoints

@@ -1,3 +1,17 @@
+# Phase 8 engineering execution · 2026-12-18
+
+**Current objective.** Bring the existing BuildSense implementation to a locally verified Phase 8 release candidate and record hosted acceptance independently.
+
+**Work completed.** Replaced the pre-existing analytics 501 stub, extracted the shared signature query, implemented tenant-scoped deterministic matching-attempt pagination with retained analysis evidence and global occurrence dates, created the Next.js investigation route and filter-preserving drill-through. Corrected Compose analysis settings and the default environment's incomplete OAuth/webhook activation. Patched Next.js to 15.5.29 and scoped Next PostCSS and BullMQ semver resolutions.
+
+**Files changed and commands.** See the [complete engineering handoff](docs/phases/PHASE_8_QA_REPORT.md), [phase scope](docs/phases/PHASE_8.md), [milestone report](docs/03-milestone-reports/P08-M01-M08-INVESTIGATION.md), [session](docs/04-engineering-journal/sessions/SES-020-PHASE-8-INVESTIGATION.md), and Git diff. Reusable [disposable regression](infrastructure/docker/verify-local.sh), [Compose smoke](infrastructure/docker/release-smoke.sh) and [Chrome regression](apps/dashboard/tests/investigation-browser.mjs) are in the repository.
+
+**Errors and verification.** Final patched Node regression 71/71, zero failures or skips; focused integration 11/11; Python 2/2; workspace typecheck, native production build, three Docker build targets, Compose validation, browser desktop/mobile and keyboard assertions passed. Twelve migrations applied and zero schema drift. Isolated Compose all six services healthy and /health, /, /investigation returned 200. Focused test registration race corrected; registry and Docker access approved. Bugs BUG-022–026 and resolutions are linked in the QA report. Audit improved from 11 advisories to three high in Prisma configuration tooling, zero moderate/critical.
+
+**Git and acceptance.** Branch feature/phase-8-failure-investigation, HEAD 13256ad, working changes uncommitted. No production deployment. Current GitHub metadata shows zero environments and deployments; local ignored callback remains loopback. Phase 6–7 definitions absent. Overall release acceptance PARTIAL, local implementation verification PASS, hosted acceptance BLOCKED.
+
+**Exact next step.** Review the working diff and identify the authorized HTTPS staging target and mapped organization-admin session with an app-owned GitHub OAuth connection. Execute the [hosted acceptance procedure](docs/phases/PHASE_8_QA_REPORT.md#18-hosted-phase-5-acceptance--blocked) and capture hosted representative timings. Review remaining Prisma scanner findings and the intended deployment backup/key/TLS configuration before production.
+
 ## Local dashboard styling · 2026-12-15
 
 The running dashboard served Tailwind base CSS without the layout utilities when launched from the monorepo root. Updated [PostCSS](apps/dashboard/postcss.config.mjs) to resolve the dashboard configuration explicitly and [Tailwind](apps/dashboard/tailwind.config.ts) to scan files relative to that configuration. VERIFIED the root-launched PostCSS output includes the responsive card and chart grids, page width and heading size. Restarted the local dashboard.

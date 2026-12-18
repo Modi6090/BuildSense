@@ -118,3 +118,17 @@ export function withPreventiveAction(pattern: Omit<FailurePattern, "preventiveAc
       "Review the affected attempts together and add a targeted check once the common cause is confirmed.",
   };
 }
+
+export function investigationFilters(query: Record<string, unknown>) {
+  const { category, kind, signature, page = "1", perPage = "10", ...dates } = query;
+  const window = analyticsWindow(dates);
+  if (!window?.repositoryId || typeof category !== "string" ||
+      (category !== "unknown" && !Object.hasOwn(actions, category)) ||
+      (kind !== "root_cause" && kind !== "error_code") ||
+      typeof signature !== "string" || !signature.trim() || [...signature].length > 700 ||
+      signature.includes("\0") ||
+      typeof page !== "string" || !/^[1-9]\d{0,5}$/.test(page) ||
+      typeof perPage !== "string" || !/^(?:[1-9]\d?|100)$/.test(perPage)) return;
+  const pattern = { category, kind, signature: signature.trim() } satisfies import("@devopsai/shared").RecurringFailureSelection;
+  return { window, pattern, page: Number(page), perPage: Number(perPage) };
+}

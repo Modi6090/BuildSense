@@ -1,5 +1,7 @@
 # Next steps
 
+**2026-12-18** · Review the Phase 8 candidate and identify the hosted staging URL, mapped Clerk administrator and app GitHub authorization. Follow the [hosted acceptance procedure](../phases/PHASE_8_QA_REPORT.md#18-hosted-phase-5-acceptance--blocked).
+
 **2026-12-15** · Confirm the hosted staging target and exercise the signed-in dashboard with the application's GitHub connection. See [M8](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md).
 
 **2026-12-15** · Review the Phase 5 diff on a dedicated branch, apply the analytics index migration to staging, and compare a representative repository's outcomes and recurrence with its stored attempts. [Phase 5 report](../phases/PHASE_5.md)

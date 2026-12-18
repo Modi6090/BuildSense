@@ -1,5 +1,7 @@
 # Session checkpoint
 
+**2026-12-18** · [SES-020](../04-engineering-journal/sessions/SES-020-PHASE-8-INVESTIGATION.md) · Phase 8 implemented, verified on disposable services and documented. See [TASK_STATE](../../TASK_STATE.md) and [QA](../phases/PHASE_8_QA_REPORT.md).
+
 **2026-12-15** · [M7–M8 regression and live replay](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md). See [TASK_STATE.md](../../TASK_STATE.md) for the hosted acceptance resume point.
 
 **2026-12-15** · [SES-019](../04-engineering-journal/sessions/SES-019-PHASE-5-ANALYTICS.md) · Phase 5 analytics implemented locally after readiness. No new commit or deployment. See [TASK_STATE.md](../../TASK_STATE.md) for exact resume instructions.

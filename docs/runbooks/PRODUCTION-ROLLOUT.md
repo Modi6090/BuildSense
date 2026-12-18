@@ -22,3 +22,7 @@ The release candidate is commit `af9ff6a`. Set the deployment target and the sco
 Disable expiry and rotation on all affected workers. Restore the previous service images and compatible configuration when needed. The schema migration is additive. Retain the new worker or use a compatible read path if new-format log ciphertext has already been written. Do not retire any key during rollback. Stop and investigate a suspected failed migration before exposing the new application to traffic.
 
 See the [release rehearsal](../04-engineering-journal/sessions/SES-017-PHASE-4-RELEASE-REHEARSAL.md) for the checks completed on disposable infrastructure.
+
+## Phase 8 staging verification
+
+Use the reviewed Phase 8 candidate and its current lockfile. The investigation requires no additional migration beyond the twelve existing migrations. The worker's failure-analysis settings are now forwarded by Compose; activation still needs an accessible loopback model in the worker network namespace. Follow the [hosted acceptance procedure](../phases/PHASE_8_QA_REPORT.md#18-hosted-phase-5-acceptance--blocked) before production cutover.

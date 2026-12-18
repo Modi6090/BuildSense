@@ -1,11 +1,41 @@
 import { Router } from "express";
 import type { PrismaClient } from "@devopsai/database";
-import type { AnalyticsFilter, AnalyticsOverview, DailyExecutionStats } from "@devopsai/shared";
-import { analyticsWindow, datesInWindow, executionStats, previousAnalyticsWindow, repositoryHealth, withPreventiveAction } from "./analytics-metrics.ts";
-import { readFailureIntelligence, readPipeline } from "./analytics-queries.ts";
+import type { AnalyticsFilter, AnalyticsOverview, DailyExecutionStats, RecurringFailureInvestigation } from "@devopsai/shared";
+import { analyticsWindow, investigationFilters, datesInWindow, executionStats, previousAnalyticsWindow, repositoryHealth, withPreventiveAction } from "./analytics-metrics.ts";
+import { readFailureIntelligence, readPipeline, readRecurringAttempts } from "./analytics-queries.ts";
 
 export function analyticsRouter(db: PrismaClient) {
   const router = Router();
+
+  router.get("/recurring-failures/attempts", async (request, response) => {
+    const selection = investigationFilters(request.query);
+    if (!selection) {
+      response.status(400).json({ error: "Invalid investigation filters" });
+      return;
+    }
+    const { window, pattern, page, perPage } = selection;
+    const organizationId: string = response.locals.organizationId;
+    const result = await db.$transaction(async tx => {
+      const repository = await tx.repository.findFirst({
+        where: { id: window.repositoryId!, organizationId, disconnectedAt: null },
+        select: { id: true, owner: true, name: true },
+      });
+      if (!repository) return;
+      const detail = await readRecurringAttempts(tx, { ...window, organizationId }, pattern, page, perPage);
+      return {
+        filter: { from: window.from, to: window.to, repositoryId: repository.id },
+        repository: { id: repository.id, name: repository.owner + "/" + repository.name },
+        pattern, page, perPage, ...detail,
+        nextPage: page * perPage < detail.total ? page + 1 : null,
+      } satisfies RecurringFailureInvestigation;
+    }, { isolationLevel: "RepeatableRead", timeout: 15_000 });
+    if (!result) {
+      response.status(404).json({ error: "Analytics repository not found" });
+      return;
+    }
+    response.json(result);
+  });
+
   const paths = ["/overview", "/pipelines", "/failure-trends", "/repository-health", "/recurring-failures", "/insights"];
   router.get(paths, async (request, response) => {
     const path = request.path.toLowerCase().replace(/\/$/, "");

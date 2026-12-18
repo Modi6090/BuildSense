@@ -51,3 +51,5 @@ On 2026-12-11, the Phase 3 entry audit confirmed the Phase 2 implementation at `
 2026-12-15 · [SES-019](../04-engineering-journal/sessions/SES-019-PHASE-5-ANALYTICS.md) · Phase 5 analytics starts after the disposable Phase 3 and 4 readiness gate.
 
 2026-12-15 · Phase 5 comparison and regression passed, including the retained GitHub replay under the trusted gateway. [M8 report](../03-milestone-reports/P05-M08-INTEGRATION-AND-QA.md)
+
+2026-12-18 · [SES-020](../04-engineering-journal/sessions/SES-020-PHASE-8-INVESTIGATION.md) · VERIFIED Phase 8 investigation development, local regression and dependency remediation. No deployment. Hosted acceptance pending.
